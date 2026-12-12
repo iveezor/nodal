@@ -2,6 +2,7 @@ pub mod link_preview;
 pub mod mcp_clients;
 pub mod mcp_server;
 pub mod nodal_format;
+mod preview;
 pub mod social_import;
 pub mod starter_data;
 pub mod workspace;
@@ -232,6 +233,14 @@ fn create_canvas(
 }
 
 #[tauri::command]
+async fn preview_canvas(state: State<'_, AppState>, path: String) -> Result<preview::CanvasPreview, String> {
+    let path = state.workspace.preview_path(&path)?;
+    tauri::async_runtime::spawn_blocking(move || preview::read(&path))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
 fn open_canvas(state: State<'_, AppState>, path: String) -> Result<LoadedCanvas, String> {
     state.workspace.open_canvas(path)
 }
@@ -435,6 +444,7 @@ pub fn run() {
             delete_entry,
             move_entry,
             create_canvas,
+            preview_canvas,
             open_canvas,
             save_canvas,
             export_canvas_copy,

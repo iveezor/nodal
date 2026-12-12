@@ -7,7 +7,7 @@ import {
   Minus,
   Moon,
   PanelLeftOpen,
-  Plus,
+  Home,
   Search,
   Square,
   Sun,
@@ -29,7 +29,6 @@ export interface TopBarProps {
   onResetZoom: () => void;
   onSaveNow: () => void;
   onExportCanvas: () => void;
-  onQuickCreateCanvas: () => void;
 }
 
 function RestoreWindowIcon() {
@@ -59,7 +58,6 @@ export function TopBar({
   onResetZoom,
   onSaveNow,
   onExportCanvas,
-  onQuickCreateCanvas,
 }: TopBarProps) {
   const {
     view,
@@ -146,40 +144,24 @@ export function TopBar({
             `${liveDocument?.title ?? activeCanvas.document.title}.nodal`,
         ];
 
-    const folders = rawParts.slice(0, -1);
+    const parentPath = rawParts.slice(0, -1).join(' / ') || 'Workspace';
     const fileName =
       rawParts[rawParts.length - 1] ?? `${activeCanvas.document.title}.nodal`;
 
     return (
       <div className="nodal-breadcrumbs" aria-label="Canvas breadcrumb">
-        {folders.length === 0 ? (
-          <>
-            <button
-              type="button"
-              className="nodal-crumb-btn"
-              data-tauri-drag-region="false"
-              onClick={() => goHome('overview')}
-            >
-              Workspace
-            </button>
-            <span className="nodal-crumb-sep">/</span>
-          </>
-        ) : (
-          folders.map((folder, index) => (
-            <React.Fragment key={`${folder}-${index}`}>
-              <button
-                type="button"
-                className="nodal-crumb-btn"
-                data-tauri-drag-region="false"
-                onClick={() => goHome('overview')}
-                title={folder}
-              >
-                {folder}
-              </button>
-              <span className="nodal-crumb-sep">/</span>
-            </React.Fragment>
-          ))
-        )}
+        <button
+          type="button"
+          className="nodal-crumb-btn"
+          data-tauri-drag-region="false"
+          onClick={() => goHome('overview')}
+          aria-label="Back to Home"
+          title={`Back to Home · ${parentPath}`}
+        >
+          <Home size={14} aria-hidden="true" />
+          <span>{parentPath}</span>
+        </button>
+        <span className="nodal-crumb-sep" aria-hidden="true">/</span>
         <span className="nodal-crumb-current" title={fileName} data-tauri-drag-region>
           {fileName}
         </span>
@@ -197,6 +179,7 @@ export function TopBar({
   return (
     <header
       className="nodal-topbar"
+      data-view={view}
       data-tauri-drag-region
       onMouseDown={handleHeaderMouseDown}
       onDoubleClick={handleHeaderDoubleClick}
@@ -211,6 +194,8 @@ export function TopBar({
             onClick={toggleSidebar}
             title="Expand sidebar (Ctrl+B)"
             aria-label="Expand sidebar"
+            aria-controls="nodal-workspace-sidebar"
+            aria-expanded={sidebarOpen}
           >
             <PanelLeftOpen size={16} />
           </button>
@@ -224,6 +209,7 @@ export function TopBar({
             className="nodal-save-pill"
             data-tauri-drag-region="false"
             onClick={onSaveNow}
+            aria-label={`${saveLabel} · Save canvas`}
             title={
               saveStatus === 'saved'
                 ? 'All changes saved to .nodal (Ctrl+S)'
@@ -239,7 +225,7 @@ export function TopBar({
                     : ''
               }`}
             />
-            <span>{saveLabel}</span>
+            <span className="nodal-save-label">{saveLabel}</span>
           </button>
         )}
       </div>
@@ -251,17 +237,19 @@ export function TopBar({
         data-tauri-drag-region="false"
         onClick={() => setCommandPaletteOpen(true)}
         aria-label="Open Command Palette"
+        title={`Open Command Palette (${isMac ? '⌘K' : 'Ctrl+K'})`}
       >
         <span className="nodal-cmdk-pill-left">
           <Search size={13} />
-          <span>Jump to canvas, add node, or command...</span>
+          <span className="nodal-cmdk-full">Jump to a canvas or command…</span>
+          <span className="nodal-cmdk-compact">Search</span>
         </span>
         <kbd>{isMac ? '⌘ K' : 'Ctrl K'}</kbd>
       </button>
 
       {/* Right: Contextual controls + Theme + Shortcuts + Frameless Window Controls */}
       <div className="nodal-topbar-right" data-tauri-drag-region>
-        {view === 'canvas' && activeCanvas ? (
+        {view === 'canvas' && activeCanvas && (
           <>
             <button
               type="button"
@@ -279,21 +267,12 @@ export function TopBar({
               data-tauri-drag-region="false"
               onClick={onExportCanvas}
               title="Export portable .nodal file"
+              aria-label="Export"
             >
               <Download size={13} />
               <span>Export</span>
             </button>
           </>
-        ) : (
-          <button
-            type="button"
-            className="nodal-btn-pill-primary nodal-btn-pill-primary--sm"
-            data-tauri-drag-region="false"
-            onClick={onQuickCreateCanvas}
-          >
-            <Plus size={13} />
-            <span>New Canvas</span>
-          </button>
         )}
 
         <button

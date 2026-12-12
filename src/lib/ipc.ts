@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { browserPreview, type PreviewGraph } from './canvasPreview';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { save as saveDialog } from '@tauri-apps/plugin-dialog';
@@ -1971,6 +1972,16 @@ export async function createCanvas(
     },
     tree: buildWorkspaceTreeFromBrowserState(state),
   };
+}
+
+/** Read only what the Home card needs, without opening or reordering canvases. */
+export async function previewCanvas(path: string): Promise<PreviewGraph> {
+  if (isTauriRuntime()) return invoke<PreviewGraph>('preview_canvas', { path });
+  const state = await readBrowserState();
+  const rel = fromVirtualAbsPath(state.rootPath, path) ?? normalizeRelPath(path);
+  const record = pendingBrowserFiles.get(path) ?? state.files[rel];
+  if (!record) throw new Error('Preview unavailable');
+  return browserPreview(record.document, record.assets);
 }
 
 export async function openCanvas(path: string): Promise<LoadedCanvas> {

@@ -336,7 +336,7 @@ export function computeAlignmentSnap(
   return { dx, dy, guides };
 }
 
-export function getNodesBounds(nodes: NodalNode[]): Rect | null {
+export function getNodesBounds(nodes: Rect[]): Rect | null {
   if (nodes.length === 0) return null;
   let minX = Infinity;
   let minY = Infinity;
@@ -426,7 +426,7 @@ export function interpolateViewport(
   };
 }
 
-export function getPortPosition(node: NodalNode, side: PortSide): Point {
+export function getPortPosition(node: Rect, side: PortSide): Point {
   switch (side) {
     case 'top':
       return { x: node.x + node.width / 2, y: node.y };

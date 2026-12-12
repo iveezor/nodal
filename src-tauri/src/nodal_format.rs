@@ -628,6 +628,21 @@ fn read_slice<'a>(bytes: &'a [u8], offset: &mut usize, len: usize, limit: usize)
 
 /// Decodes and strictly validates a `.nodal` binary buffer.
 pub fn decode_nodal_bytes(bytes: &[u8]) -> Result<DecodedNodalFile, String> {
+    let (document, media) = parse_nodal_bytes(bytes)?;
+    let assets = media.into_iter().map(|(id, (mime, data))| {
+        (id.to_owned(), NodalAssetEntry {
+            data_url: encode_bytes_as_data_url(mime, data),
+            mime_type: mime.to_owned(),
+        })
+    }).collect();
+    Ok(DecodedNodalFile { document, assets })
+}
+
+// Keep asset payloads borrowed until the caller chooses which to decode.
+// Home only needs thumbnails, not base64 copies of every embedded file.
+type MediaSlices<'a> = BTreeMap<&'a str, (&'a str, &'a [u8])>;
+
+pub(crate) fn parse_nodal_bytes(bytes: &[u8]) -> Result<(NodalDocument, MediaSlices<'_>), String> {
     let payload_end = validate_header_and_crc(bytes)?;
     let mut offset = NODAL_HEADER_LEN;
 
@@ -648,19 +663,17 @@ pub fn decode_nodal_bytes(bytes: &[u8]) -> Result<DecodedNodalFile, String> {
         ));
     }
 
-    let mut assets: NodalAssetMap = BTreeMap::new();
+    let mut media = MediaSlices::new();
     for _ in 0..asset_count {
         let id_len = read_u32_le(bytes, &mut offset, payload_end)? as usize;
         let id_slice = read_slice(bytes, &mut offset, id_len, payload_end)?;
         let id = std::str::from_utf8(id_slice)
-            .map_err(|e| format!("Invalid UTF-8 asset ID in .nodal file: {e}"))?
-            .to_string();
+            .map_err(|e| format!("Invalid UTF-8 asset ID in .nodal file: {e}"))?;
 
         let mime_len = read_u32_le(bytes, &mut offset, payload_end)? as usize;
         let mime_slice = read_slice(bytes, &mut offset, mime_len, payload_end)?;
         let mime_type = std::str::from_utf8(mime_slice)
-            .map_err(|e| format!("Invalid UTF-8 asset MIME in .nodal file: {e}"))?
-            .to_string();
+            .map_err(|e| format!("Invalid UTF-8 asset MIME in .nodal file: {e}"))?;
 
         let data_len_u64 = read_u64_le(bytes, &mut offset, payload_end)?;
         if data_len_u64 > MAX_SINGLE_ASSET_BYTES {
@@ -672,13 +685,7 @@ pub fn decode_nodal_bytes(bytes: &[u8]) -> Result<DecodedNodalFile, String> {
             .map_err(|_| "Invalid .nodal file: asset size does not fit platform pointer width.".to_string())?;
         let raw_data = read_slice(bytes, &mut offset, data_len, payload_end)?;
 
-        assets.insert(
-            id,
-            NodalAssetEntry {
-                data_url: encode_bytes_as_data_url(&mime_type, raw_data),
-                mime_type,
-            },
-        );
+        media.insert(id, (mime_type, raw_data));
     }
 
     if offset != payload_end {
@@ -688,7 +695,7 @@ pub fn decode_nodal_bytes(bytes: &[u8]) -> Result<DecodedNodalFile, String> {
         ));
     }
 
-    Ok(DecodedNodalFile { document, assets })
+    Ok((document, media))
 }
 
 /// Atomically writes a `.nodal` binary file via a sibling temporary file + rename

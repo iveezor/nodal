@@ -36,7 +36,6 @@ export function AppShell({ canvasRef, children }: AppShellProps) {
     setCommandPaletteOpen,
     setShortcutsOpen,
     toggleSidebar,
-    createNewCanvas,
     exportActiveCanvas,
     pushToast,
   } = useWorkspace();
@@ -53,10 +52,6 @@ export function AppShell({ canvasRef, children }: AppShellProps) {
     const snap = canvasRef.current?.getSnapshot();
     void exportActiveCanvas(snap?.document, snap?.assets);
   }, [canvasRef, exportActiveCanvas]);
-
-  const handleQuickCreateCanvas = useCallback(() => {
-    void createNewCanvas('', 'Untitled Canvas', 'blank');
-  }, [createNewCanvas]);
 
   // Global shell keyboard shortcuts (Ctrl+K, Ctrl+B, Ctrl+S, ?)
   useEffect(() => {
@@ -134,7 +129,6 @@ export function AppShell({ canvasRef, children }: AppShellProps) {
           onResetZoom={() => canvasRef.current?.resetZoom()}
           onSaveNow={handleSaveNow}
           onExportCanvas={handleExportCanvas}
-          onQuickCreateCanvas={handleQuickCreateCanvas}
         />
 
         <main className="nodal-shell-content">

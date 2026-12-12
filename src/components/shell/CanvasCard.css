@@ -1,0 +1,205 @@
+.nodal-canvas-card {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-xs);
+  transition:
+    transform var(--dur-base) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-base) var(--ease-standard);
+}
+
+.nodal-canvas-card:hover,
+.nodal-canvas-card:focus-within {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-card-hover);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .nodal-canvas-card:hover {
+    transform: translateY(-3px);
+  }
+}
+
+.nodal-card-open {
+  display: block;
+  width: 100%;
+  border-radius: inherit;
+  text-align: left;
+}
+
+.nodal-card-open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.nodal-canvas-card-preview {
+  display: block;
+  height: 132px;
+  overflow: hidden;
+  position: relative;
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(circle, var(--canvas-dot) .7px, transparent .9px);
+  background-size: 16px 16px;
+}
+
+.nodal-card-body {
+  display: grid;
+  gap: 7px;
+  padding: 13px 15px 14px;
+}
+
+.nodal-card-name,
+.nodal-card-meta {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+
+.nodal-card-name {
+  padding-right: 26px;
+  gap: 7px;
+  font-size: 14px;
+  line-height: 21px;
+  font-weight: 600;
+  letter-spacing: -.014em;
+}
+
+.nodal-card-name span,
+.nodal-card-folder {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.nodal-card-meta {
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  line-height: 17px;
+  white-space: nowrap;
+  gap: 5px;
+}
+
+.nodal-card-meta svg {
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.nodal-card-folder {
+  flex: 1;
+}
+
+.nodal-card-meta time::before {
+  content: '·';
+  color: var(--text-tertiary);
+  margin-right: 5px;
+}
+
+.nodal-card-more {
+  position: absolute;
+  right: 8px;
+  bottom: 34px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+  border-radius: var(--radius-sm);
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+
+.nodal-card-more:hover,
+.nodal-card-more[aria-expanded="true"] {
+  color: var(--text-primary);
+  background: var(--bg-surface-2);
+}
+
+/* The menu opens over its own preview, so the last row needs no extra scroll space. */
+.nodal-card-menu {
+  position: absolute;
+  bottom: 68px;
+  right: 8px;
+  width: 164px;
+  padding: 5px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-popover);
+  animation: nodal-popover-enter var(--dur-fast) var(--ease-standard);
+  transform-origin: bottom right;
+}
+
+.nodal-card-menu button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 29px;
+  padding: 0 9px;
+  font-size: 12px;
+  border-radius: var(--radius-sm);
+}
+
+.nodal-card-menu button:enabled:hover,
+.nodal-card-menu button:focus-visible {
+  background: var(--bg-surface-2);
+}
+
+.nodal-canvas-card button:disabled {
+  opacity: .5;
+}
+
+.nodal-canvas-card .nodal-card-danger {
+  color: var(--status-danger);
+}
+
+.nodal-canvas-card .nodal-card-danger:enabled:hover {
+  background: var(--status-danger-soft);
+}
+
+.nodal-card-confirm {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  justify-content: center;
+  padding: 18px;
+  background: var(--bg-surface);
+}
+
+.nodal-card-confirm strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.nodal-card-confirm p {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin: 0;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+}
+
+.nodal-card-confirm input {
+  padding: 8px 10px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+}
+
+.nodal-card-confirm div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.nodal-card-confirm button[type="submit"]:not(.nodal-card-danger) {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: transparent;
+}

@@ -24,6 +24,10 @@ export default defineConfig({
   },
   envPrefix: ['VITE_', 'TAURI_ENV_*'],
   build: {
+    // Keep the shared UI runtime cacheable across changes to the app.
+    rollupOptions: {
+      output: { manualChunks: { react: ['react', 'react-dom/client'] } },
+    },
     target:
       process.env.TAURI_ENV_PLATFORM === 'windows' ? 'chrome105' : 'safari14',
     minify: !process.env.TAURI_ENV_DEBUG ? 'esbuild' : false,

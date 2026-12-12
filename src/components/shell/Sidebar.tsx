@@ -66,7 +66,8 @@ export function Sidebar() {
   return (
     <div
       className={`nodal-sidebar-slot${sidebarOpen ? '' : ' nodal-sidebar-slot--collapsed'}`}
-      aria-hidden={!sidebarOpen}
+      id="nodal-workspace-sidebar"
+      inert={!sidebarOpen}
     >
       <aside
         className="nodal-sidebar"
@@ -111,6 +112,8 @@ export function Sidebar() {
             onClick={toggleSidebar}
             title="Collapse sidebar (Ctrl+B)"
             aria-label="Collapse sidebar"
+            aria-controls="nodal-workspace-sidebar"
+            aria-expanded={sidebarOpen}
           >
             <PanelLeftClose size={16} />
           </button>

@@ -507,6 +507,20 @@ impl WorkspaceManager {
         })
     }
 
+    /// Home may preview workspace files and explicitly opened external recents.
+    /// Do not seed the workspace or change the recent file order during a read.
+    pub(crate) fn preview_path(&self, path: &str) -> Result<PathBuf, String> {
+        let config = self.load_config();
+        let resolved = resolve_canvas_path(&config.workspace_root, path, true)?;
+        if !is_nodal_path(&resolved)
+            || (compute_rel_path(&config.workspace_root, &resolved).is_none()
+                && !config.recent_files.contains(&path_to_string(&resolved)))
+        {
+            return Err("Preview unavailable for this file.".into());
+        }
+        Ok(resolved)
+    }
+
     pub fn open_canvas(&self, path: String) -> Result<LoadedCanvas, String> {
         let mut config = self.load_config();
         let root = self.ensure_workspace_ready(&mut config)?;

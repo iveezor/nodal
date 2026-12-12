@@ -27,100 +27,20 @@
   }
 }
 
-/* 2. Monochrome Kinetic Home Geometry (Staggered Harmonic Cycles, 60fps GPU-Only) */
-@keyframes nodal-kinetic-orbit-cw {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
-    opacity: 0.65;
+/* 2. Slow movement at the edges of Home */
+@keyframes nodal-home-tilt {
+  from {
+    transform: translate(-52%, -51%) rotate(calc(var(--tilt) - 5deg)) scaleY(var(--depth, 1));
   }
-  50% {
-    transform: translate3d(14px, -10px, 0) rotate(180deg) scale(1.035);
-    opacity: 0.95;
-  }
-  100% {
-    transform: translate3d(0, 0, 0) rotate(360deg) scale(1);
-    opacity: 0.65;
+  to {
+    transform: translate(-48%, -49%) rotate(calc(var(--tilt) + 5deg)) scaleY(var(--depth, 1));
   }
 }
 
-@keyframes nodal-kinetic-orbit-ccw {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(360deg) scale(1);
-    opacity: 0.55;
-  }
-  50% {
-    transform: translate3d(-16px, 12px, 0) rotate(180deg) scale(1.04);
-    opacity: 0.88;
-  }
-  100% {
-    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
-    opacity: 0.55;
-  }
-}
-
-@keyframes nodal-kinetic-float-a {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) rotate(-6deg);
-    opacity: 0.62;
-  }
-  50% {
-    transform: translate3d(26px, -22px, 0) rotate(2deg);
-    opacity: 0.96;
-  }
-}
-
-@keyframes nodal-kinetic-float-b {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) rotate(8deg);
-    opacity: 0.58;
-  }
-  50% {
-    transform: translate3d(-24px, 18px, 0) rotate(-1deg);
-    opacity: 0.92;
-  }
-}
-
-@keyframes nodal-kinetic-float-c {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) rotate(-3deg) scale(1);
-    opacity: 0.52;
-  }
-  50% {
-    transform: translate3d(18px, 24px, 0) rotate(5deg) scale(1.045);
-    opacity: 0.9;
-  }
-}
-
-@keyframes nodal-kinetic-pill-drift {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-    opacity: 0.5;
-  }
-  50% {
-    transform: translate3d(-20px, -16px, 0) rotate(4deg);
-    opacity: 0.92;
-  }
-}
-
-@keyframes nodal-kinetic-ribbon-breathe {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.55;
-  }
-  50% {
-    transform: translate3d(12px, -8px, 0) scale(1.02);
-    opacity: 0.95;
-  }
-}
-
-/* 3. Breathing Dot-Matrix Field Shimmer across Home View */
-@keyframes nodal-dot-breathe {
-  0%, 100% {
-    opacity: 0.24;
-  }
-  50% {
-    opacity: 0.48;
-  }
+/* 3. Reflections move along the ring, independent of its tilt */
+@keyframes nodal-home-reflection {
+  from { transform: rotate(-20deg); }
+  to { transform: rotate(25deg); }
 }
 
 /* 4. Sidebar Moving Breathing AI Gradient Orbit */
@@ -190,12 +110,12 @@
 /* 9. Page & Canvas Switch Transition (HomeView <-> CanvasWorkspace, Canvas A <-> Canvas B) */
 @keyframes nodal-page-enter {
   from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.992);
+    opacity: 0.15;
+    transform: translateY(5px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: none;
   }
 }
 
@@ -298,7 +218,30 @@
 
 /* Utility classes */
 .nodal-page-transition {
-  animation: nodal-page-enter var(--dur-page) var(--ease-standard) both;
+  animation: nodal-page-enter var(--dur-base) var(--ease-standard) backwards;
+}
+
+[data-breathing="off"] .nodal-page-transition {
+  animation: none;
+}
+
+[data-breathing="off"] :is(.nodal-shell, .nodal-shell-main, .nodal-sidebar-slot,
+    .nodal-sidebar, .nodal-topbar, .nodal-home-scroll, .nodal-canvas-root) {
+  transition: none;
+}
+
+/* Let labels and their surfaces change palette together. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-breathing="off"]) :where(
+    body, #root, .nodal-brand-wordmark, .nodal-version-pill, .nodal-theme-segmented,
+    .nodal-crumb-current, .nodal-save-pill, .nodal-section-overline,
+    .nodal-home-title, .nodal-home-title span, .nodal-home-section-title
+  ) {
+    transition:
+      background-color var(--dur-base) var(--ease-standard),
+      color var(--dur-base) var(--ease-standard),
+      border-color var(--dur-base) var(--ease-standard);
+  }
 }
 
 .nodal-tab-transition {
@@ -323,172 +266,117 @@
   will-change: transform, opacity;
 }
 
-/* =============================================================================
-   MONOCHROME ABSTRACT KINETIC HOME LAYER (Pure Architectural Monochrome)
-   ============================================================================= */
-
+/* Home uses the film's ring materials. Tilt the circular surfaces as a unit
+   while the reflections travel independently around each rim. */
 .nodal-home-kinetic {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
   z-index: 0;
+  background: radial-gradient(ellipse 68% 66% at 50% 25%, var(--home-glow), transparent 90%);
 }
 
-.nodal-home-dot-field {
+.nodal-home-orbits {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: radial-gradient(circle, var(--canvas-dot) 1px, transparent 1px);
-  background-size: 30px 30px;
-  mask-image: radial-gradient(ellipse 84% 72% at 50% 34%, #000 10%, transparent 86%);
-  -webkit-mask-image: radial-gradient(ellipse 84% 72% at 50% 34%, #000 10%, transparent 86%);
-  animation: nodal-dot-breathe 9s ease-in-out infinite;
-  will-change: opacity;
-}
-
-.nodal-kinetic-svg {
-  position: absolute;
-  inset: 0;
   width: 100%;
   height: 100%;
-  animation: nodal-kinetic-ribbon-breathe 22s ease-in-out infinite;
-  will-change: transform, opacity;
+  color: var(--home-trace);
+  opacity: 0.75;
+  -webkit-mask-image: radial-gradient(ellipse 53% 58% at 50% 38%, transparent 25%, #000 96%);
+  mask-image: radial-gradient(ellipse 53% 58% at 50% 38%, transparent 25%, #000 96%);
 }
 
-.nodal-kinetic-ring {
+.nodal-home-frame,
+.nodal-home-ring {
   position: absolute;
-  border-radius: 50%;
-  border: 1px solid var(--kinetic-stroke);
-  background: radial-gradient(circle at center, var(--kinetic-fill) 0%, transparent 68%);
-  will-change: transform, opacity;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotate(var(--tilt)) scaleY(var(--depth, 1));
 }
 
-.nodal-kinetic-ring--1 {
-  width: 460px;
-  height: 460px;
-  top: -160px;
-  left: -120px;
-  border-style: dashed;
-  animation: nodal-kinetic-orbit-cw 28s linear infinite;
+.nodal-home-frame {
+  border: 1.5px solid var(--home-outline);
+  border-radius: 26%;
 }
 
-.nodal-kinetic-ring--2 {
-  width: 540px;
-  height: 540px;
-  bottom: -220px;
-  right: -150px;
-  animation: nodal-kinetic-orbit-ccw 30s linear infinite;
+.nodal-home-frame--upper {
+  --tilt: 56deg;
+  width: min(16%, 276px);
+  left: 91%;
+  top: 10%;
 }
 
-.nodal-kinetic-ring--3 {
-  width: 240px;
-  height: 240px;
-  top: 12%;
-  right: 8%;
-  border-color: var(--kinetic-stroke-soft);
-  animation: nodal-kinetic-orbit-cw 22s ease-in-out -6s infinite;
+.nodal-home-frame--lower {
+  --tilt: -18deg;
+  width: min(13%, 210px);
+  left: clamp(2%, 23% - 165px, 9%);
+  top: 87%;
 }
 
-.nodal-kinetic-squircle {
-  position: absolute;
-  border: 1px solid var(--kinetic-stroke);
-  background: var(--kinetic-fill);
-  will-change: transform, opacity;
+.nodal-home-ring--near {
+  --tilt: -36deg;
+  --depth: 0.53;
+  width: min(35%, 51vh, 650px);
+  left: clamp(-36px, 18% - 170px, 7%);
+  top: min(21%, 245px);
+  opacity: 0.9;
 }
 
-.nodal-kinetic-squircle--1 {
-  width: 168px;
-  height: 168px;
-  border-radius: 36px;
-  top: 11%;
-  left: 6%;
-  animation: nodal-kinetic-float-a 19s ease-in-out -3s infinite;
+.nodal-home-ring--far {
+  --tilt: 31deg;
+  --depth: 0.59;
+  width: min(40%, 60vh, 740px);
+  left: clamp(94%, 74% + 280px, 104%);
+  top: 84%;
+  opacity: 0.86;
 }
 
-.nodal-kinetic-squircle--2 {
-  width: 132px;
-  height: 132px;
-  border-radius: 28px;
-  top: 24%;
-  right: 7%;
-  background: var(--kinetic-fill-strong);
-  animation: nodal-kinetic-float-b 23s ease-in-out -8s infinite;
-}
-
-.nodal-kinetic-squircle--3 {
-  width: 196px;
-  height: 118px;
-  border-radius: 28px;
-  bottom: 12%;
-  left: 9%;
-  border-color: var(--kinetic-stroke-soft);
-  animation: nodal-kinetic-float-c 25s ease-in-out -11s infinite;
-}
-
-.nodal-kinetic-squircle--4 {
-  width: 108px;
-  height: 108px;
-  border-radius: 26px;
-  bottom: 22%;
-  right: 16%;
-  animation: nodal-kinetic-float-a 17s ease-in-out -5s infinite reverse;
-}
-
-.nodal-kinetic-pill {
-  position: absolute;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--kinetic-stroke-soft);
-  background: var(--kinetic-fill);
-  will-change: transform, opacity;
-}
-
-.nodal-kinetic-pill--1 {
-  width: 164px;
-  height: 36px;
-  top: 38%;
-  left: 3%;
-  animation: nodal-kinetic-pill-drift 18s ease-in-out -2s infinite;
-}
-
-.nodal-kinetic-pill--2 {
-  width: 128px;
-  height: 30px;
-  top: 9%;
-  right: 24%;
-  animation: nodal-kinetic-pill-drift 21s ease-in-out -9s infinite reverse;
-}
-
-.nodal-kinetic-pill--3 {
-  width: 148px;
-  height: 32px;
-  bottom: 9%;
-  right: 28%;
-  animation: nodal-kinetic-float-b 24s ease-in-out -4s infinite;
-}
-
-/* Soft center readability veil so Home typography & cards remain 10/10 legible */
-.nodal-home-readability-mask {
+.nodal-home-ring::before,
+.nodal-home-ring--far::after {
+  content: "";
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    ellipse 64% 56% at 50% 34%,
-    var(--bg-app) 0%,
-    transparent 96%
-  );
-  opacity: 0.72;
+}
+
+.nodal-home-ring::before {
+  background: var(--home-near) center/contain no-repeat;
+}
+
+.nodal-home-ring--far::before {
+  background-image: var(--home-far);
+}
+
+.nodal-home-ring--far::after {
+  inset: -7% -9% -14% -9%;
+  border: 2px solid var(--home-outline);
+  border-radius: 50%;
+  transform: rotate(-4deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-breathing="off"]) .nodal-home-frame {
+    animation: nodal-home-tilt 22s ease-in-out -7s infinite alternate-reverse;
+  }
+
+  :root:not([data-breathing="off"]) .nodal-home-ring {
+    animation: nodal-home-tilt 12s ease-in-out infinite alternate;
+  }
+
+  :root:not([data-breathing="off"]) .nodal-home-ring::before {
+    animation: nodal-home-reflection 16s ease-in-out -5s infinite alternate;
+  }
+
+  :root:not([data-breathing="off"]) .nodal-home-ring--far,
+  :root:not([data-breathing="off"]) .nodal-home-ring--far::before {
+    animation-direction: alternate-reverse;
+    animation-duration: 19s;
+  }
 }
 
 .nodal-breathe-cta {
   animation: nodal-micro-aura 3.8s ease-in-out infinite;
 }
 
-[data-breathing="off"] .nodal-kinetic-ring,
-[data-breathing="off"] .nodal-kinetic-squircle,
-[data-breathing="off"] .nodal-kinetic-pill,
-[data-breathing="off"] .nodal-kinetic-svg,
-[data-breathing="off"] .nodal-home-dot-field,
 [data-breathing="off"] .nodal-ambient-veil,
 [data-breathing="off"] .nodal-breathe-cta,
 [data-breathing="off"] .nodal-eyebrow-dot,
