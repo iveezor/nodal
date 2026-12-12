@@ -373,6 +373,7 @@ export const PostNode: React.FC<PostNodeProps> = ({
           <div className="nodal-post-author-row">
             {node.data.authorAvatar && !avatarFailed ? (
               <img
+                decoding="async"
                 className="nodal-post-avatar-img"
                 src={node.data.authorAvatar}
                 alt={node.data.authorName || 'Author'}
@@ -476,6 +477,7 @@ export const PostNode: React.FC<PostNodeProps> = ({
                     >
                       {posterSrc && (
                         <img
+                          decoding="async"
                           className="nodal-post-media-img"
                           src={posterSrc}
                           alt={att.alt || 'Video preview'}
@@ -504,6 +506,7 @@ export const PostNode: React.FC<PostNodeProps> = ({
                   >
                     {imageSrc && (
                       <img
+                        decoding="async"
                         className="nodal-post-media-img"
                         src={imageSrc}
                         alt={att.alt || 'Post attachment'}
@@ -578,7 +581,7 @@ export const PostNode: React.FC<PostNodeProps> = ({
                 title="Attach extra reference image"
                 onClick={() => fileInputRef.current?.click()}
               >
-                <ImagePlus size={11} />
+                <ImagePlus size={13} strokeWidth={1.7} aria-hidden="true" />
                 <span>Media</span>
               </button>
             )}

@@ -579,13 +579,19 @@ export function cullVisibleNodes<T extends NodalNode>(
   viewport: ViewportState,
   bufferScreenPx: number = 320,
   alwaysIncludeIds?: ReadonlySet<string>,
+  measuredHeights?: WeakMap<NodalNode, number>,
 ): T[] {
   const visibleRect = getVisibleWorldRect(containerSize, viewport, bufferScreenPx);
-  return nodes.filter(
-    (node) =>
-      (alwaysIncludeIds?.has(node.id) ?? false) ||
-      rectsIntersect(getNodeRect(node), visibleRect),
-  );
+  return nodes.filter(node => {
+    if (alwaysIncludeIds?.has(node.id)) return true;
+    const rect = getNodeRect(node);
+    if (node.type === 'creator' && node.data.expanded) {
+      // Until first layout the bottom is unknown. Keep a horizontally visible
+      // profile mounted if its expanded content could extend into the view.
+      rect.height = Math.max(rect.height, measuredHeights?.get(node) ?? Infinity);
+    }
+    return rectsIntersect(rect, visibleRect);
+  });
 }
 
 /**

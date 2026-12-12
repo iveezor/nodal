@@ -195,6 +195,7 @@ export const ImageNode: React.FC<ImageNodeProps> = ({
         {asset ? (
           <>
             <img
+              decoding="async"
               className="nodal-image-el"
               src={asset.dataUrl}
               alt={node.data.title || 'Reference image'}

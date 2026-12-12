@@ -39,6 +39,7 @@ export const Minimap: React.FC<MinimapProps> = ({
 
   const selectedSet = useMemo(() => new Set(selectedNodeIds), [selectedNodeIds]);
 
+  const nodesBounds = useMemo(() => getNodesBounds(nodes), [nodes]);
   const layout = useMemo(() => {
     const viewTopLeft = screenToWorld({ x: 0, y: 0 }, viewport);
     const viewBottomRight = screenToWorld(
@@ -52,7 +53,6 @@ export const Minimap: React.FC<MinimapProps> = ({
       height: viewBottomRight.y - viewTopLeft.y,
     };
 
-    const nodesBounds = getNodesBounds(nodes);
     const minX = Math.min(
       viewRect.x,
       nodesBounds ? nodesBounds.x - 160 : viewRect.x - 100,
@@ -86,7 +86,7 @@ export const Minimap: React.FC<MinimapProps> = ({
     });
 
     return { viewRect, scale, toMapX, toMapY, toWorld };
-  }, [nodes, viewport, containerSize]);
+  }, [nodesBounds, viewport, containerSize]);
 
   const panFromPointer = (e: React.PointerEvent<SVGSVGElement>) => {
     const svg = svgRef.current;

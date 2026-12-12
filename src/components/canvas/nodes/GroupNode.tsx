@@ -97,7 +97,7 @@ export const GroupNode: React.FC<GroupNodeProps> = ({
     <div
       className="nodal-group-pos"
       style={{
-        transform: `translate3d(${screenX}px, ${screenY}px, 0)`,
+        transform: `translate(${screenX}px, ${screenY}px) scale(${viewport.zoom})`,
         zIndex: Math.max(0, node.zIndex),
       }}
     >
@@ -115,7 +115,6 @@ export const GroupNode: React.FC<GroupNodeProps> = ({
         data-accent={accent}
         data-ai-active={aiHighlight ? 'true' : undefined}
         style={{
-          zoom: viewport.zoom,
           width: `${node.width}px`,
           height: `${node.height}px`,
         }}

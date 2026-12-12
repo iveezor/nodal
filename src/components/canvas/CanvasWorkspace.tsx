@@ -3,6 +3,7 @@ import React, {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -30,7 +31,6 @@ import {
   onAiLiveEvent,
 } from '../../lib/ipc';
 import {
-  clampZoom,
   computeAlignmentSnap,
   computeFitViewport,
   computeFocusNodeViewport,
@@ -41,7 +41,6 @@ import {
   getNearestPortSide,
   getNodeRect,
   getNodesInMarquee,
-  interpolateViewport,
   normalizeRect,
   pointInRect,
   screenToWorld,
@@ -78,6 +77,7 @@ import { CreatorNode } from './nodes/CreatorNode';
 import { PostNode } from './nodes/PostNode';
 import { EdgeLayer, type DraftEdgeState } from './EdgeLayer';
 import { CanvasContextMenu, type ContextMenuState } from './CanvasContextMenu';
+import { useCanvasCamera, wheelExponent } from './useCanvasCamera';
 import { CanvasDock } from './CanvasDock';
 import { Minimap } from './Minimap';
 import { ConnectCanvasMenu } from './ConnectCanvasMenu';
@@ -255,7 +255,6 @@ export const CanvasWorkspace = forwardRef<
 
   const containerRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef(state);
-  stateRef.current = state;
 
   const onSaveRef = useRef(onSave);
   onSaveRef.current = onSave;
@@ -300,37 +299,12 @@ export const CanvasWorkspace = forwardRef<
 
   const pointerSessionRef = useRef<ActivePointerSession | null>(null);
   const lastMouseClientRef = useRef<Point | null>(null);
-  const cameraAnimRef = useRef<number | null>(null);
+  const { view, base: viewport, transform, animateViewportTo, cancelCameraAnim, zoomBy } =
+    useCanvasCamera(state.document.viewport, containerSize, dispatch);
+  stateRef.current = view === state.document.viewport ? state :
+    { ...state, document: { ...state.document, viewport: view } };
   const autosaveTimerRef = useRef<number | null>(null);
   const loadedPathRef = useRef<string>(canvas.path);
-
-  const cancelCameraAnim = useCallback(() => {
-    if (cameraAnimRef.current !== null) {
-      cancelAnimationFrame(cameraAnimRef.current);
-      cameraAnimRef.current = null;
-    }
-  }, []);
-
-  const animateViewportTo = useCallback(
-    (target: ViewportState, durationMs = 240) => {
-      cancelCameraAnim();
-      const from = stateRef.current.document.viewport;
-      const startTime = performance.now();
-
-      const step = (now: number) => {
-        const t = Math.min(1, (now - startTime) / durationMs);
-        const next = interpolateViewport(from, target, t);
-        dispatch({ type: 'SET_VIEWPORT', viewport: next });
-        if (t < 1) {
-          cameraAnimRef.current = requestAnimationFrame(step);
-        } else {
-          cameraAnimRef.current = null;
-        }
-      };
-      cameraAnimRef.current = requestAnimationFrame(step);
-    },
-    [cancelCameraAnim],
-  );
 
   // Initialize Live AI Choreographer & subscribe to Rust/Browser `nodal://ai-event`
   useEffect(() => {
@@ -397,12 +371,11 @@ export const CanvasWorkspace = forwardRef<
 
   useEffect(() => {
     return () => {
-      cancelCameraAnim();
       if (autosaveTimerRef.current !== null) {
         window.clearTimeout(autosaveTimerRef.current);
       }
     };
-  }, [cancelCameraAnim]);
+  }, []);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -730,15 +703,9 @@ export const CanvasWorkspace = forwardRef<
 
   const zoomStep = useCallback(
     (factor: number) => {
-      const vp = stateRef.current.document.viewport;
-      const centerScreen = {
-        x: containerSize.width / 2,
-        y: containerSize.height / 2,
-      };
-      const target = zoomAtPoint(vp, centerScreen, clampZoom(vp.zoom * factor));
-      animateViewportTo(target, 160);
+      zoomBy(factor, { x: containerSize.width / 2, y: containerSize.height / 2 }, 195);
     },
-    [containerSize, animateViewportTo],
+    [containerSize, zoomBy],
   );
 
   const resetZoom = useCallback(() => {
@@ -1038,21 +1005,15 @@ export const CanvasWorkspace = forwardRef<
       }
 
       e.preventDefault();
-      cancelCameraAnim();
-
-      const screenPos = getLocalScreenPoint(e.clientX, e.clientY);
-      const vp = stateRef.current.document.viewport;
-
-      const intensity = e.ctrlKey || e.metaKey ? 0.008 : 0.0014;
-      const zoomFactor = Math.exp(-e.deltaY * intensity);
-      const nextZoom = clampZoom(vp.zoom * zoomFactor);
-      const nextVp = zoomAtPoint(vp, screenPos, nextZoom);
-      dispatch({ type: 'SET_VIEWPORT', viewport: nextVp });
+      if (pointerSessionRef.current || !e.deltaY) return;
+      const pinch = e.ctrlKey || e.metaKey;
+      const exponent = wheelExponent(e.deltaY, e.deltaMode, pinch);
+      zoomBy(Math.exp(exponent), getLocalScreenPoint(e.clientX, e.clientY), pinch ? 110 : 180);
     };
 
     el.addEventListener('wheel', handleWheel, { passive: false });
     return () => el.removeEventListener('wheel', handleWheel);
-  }, [cancelCameraAnim, getLocalScreenPoint]);
+  }, [zoomBy, getLocalScreenPoint]);
 
   // Global Keyboard Shortcuts + Smart Ctrl+V Paste
   useEffect(() => {
@@ -1605,11 +1566,12 @@ export const CanvasWorkspace = forwardRef<
     if (!aiVisual.cursor || !aiVisual.cursor.visible) return null;
     return worldToScreen(
       { x: aiVisual.cursor.worldX, y: aiVisual.cursor.worldY },
-      state.document.viewport,
+      view,
     );
-  }, [aiVisual.cursor, state.document.viewport]);
+  }, [aiVisual.cursor, view]);
 
-  const { viewport, grid } = state.document;
+  const { grid } = state.document;
+  const expandedHeights = useRef(new WeakMap<NodalNode, number>());
 
   // Viewport culling with generous 320px screen buffer -> fast native-DPI rendering even on huge boards!
   const visibleNodes = useMemo(
@@ -1620,6 +1582,7 @@ export const CanvasWorkspace = forwardRef<
         viewport,
         320,
         pinnedNodeIds,
+        expandedHeights.current,
       ),
     [state.document.nodes, containerSize, viewport, pinnedNodeIds],
   );
@@ -1640,6 +1603,25 @@ export const CanvasWorkspace = forwardRef<
     [visibleNodes],
   );
 
+  // Expanded profiles grow beyond their saved, collapsed height. Measure in
+  // unscaled layout pixels so zooming cannot change their world-space bounds.
+  useLayoutEffect(() => {
+    const root = containerRef.current;
+    if (!root || typeof ResizeObserver === 'undefined') return;
+    const expanded = visibleCardNodes.filter(n => n.type === 'creator' && n.data.expanded);
+    if (!expanded.length) return;
+    const byId = new Map(expanded.map(n => [n.id, n]));
+    const observer = new ResizeObserver(entries => {
+      for (const entry of entries) {
+        const el = entry.target as HTMLElement;
+        const node = byId.get(el.dataset.nodeId ?? '');
+        if (node && el.offsetHeight) expandedHeights.current.set(node, el.offsetHeight);
+      }
+    });
+    root.querySelectorAll('.nodal-node-card.is-auto-height').forEach(el => observer.observe(el));
+    return () => observer.disconnect();
+  }, [visibleCardNodes]);
+
   const groupMemberCounts = useMemo(() => {
     const map = new Map<string, number>();
     for (const grp of visibleGroupNodes) {
@@ -1649,9 +1631,164 @@ export const CanvasWorkspace = forwardRef<
   }, [visibleGroupNodes, state.document.nodes]);
 
   const gridMetrics = useMemo(
-    () => getAdaptiveGridMetrics(grid.size, viewport.zoom),
-    [grid.size, viewport.zoom],
+    () => getAdaptiveGridMetrics(grid.size, view.zoom),
+    [grid.size, view.zoom],
   );
+
+  // A camera frame moves the whole scene. Only redraw cards and connectors
+  // when their content changes or the camera needs fresh rasterized detail.
+  const world = useMemo(() => (
+    <>
+      {/* Layer 1: Group Frames behind cards */}
+      <div className="nodal-groups-layer">
+        {visibleGroupNodes.map((group) => (
+          <GroupNode
+            key={group.id}
+            node={group}
+            viewport={viewport}
+            memberCount={groupMemberCounts.get(group.id) ?? 0}
+            selected={selectedSet.has(group.id)}
+            aiHighlight={aiVisual.activeNodes[group.id] ?? null}
+            onSelect={handleSelectNode}
+            onStartDrag={handleStartNodeDrag}
+            onStartResize={handleStartNodeResize}
+            onContextMenu={handleNodeContextMenu}
+            onUpdateData={handleUpdateNodeData}
+          />
+        ))}
+      </div>
+
+      {/* Layer 2: Screen-Space Razor-Sharp Vector Connectors & Alignment Guides */}
+      <EdgeLayer
+        nodes={state.document.nodes}
+        edges={state.document.edges}
+        viewport={viewport}
+        selectedEdgeId={state.selectedEdgeId}
+        draftEdge={draftEdge}
+        aiAnimatedEdge={aiVisual.animatedEdge}
+        alignmentGuides={alignmentGuides}
+        onSelectEdge={(edgeId) => dispatch({ type: 'SELECT_EDGE', id: edgeId })}
+        onUpdateEdge={(edgeId, patch: Partial<Pick<NodalEdge, 'label' | 'style'>>) =>
+          dispatch({ type: 'UPDATE_EDGE', id: edgeId, patch })
+        }
+        onDeleteEdge={(edgeId) => dispatch({ type: 'DELETE_EDGE', id: edgeId })}
+      />
+
+      {/* Layer 3: Viewport-Culled Native-DPI Node Cards */}
+      <div className="nodal-nodes-layer">
+        {visibleCardNodes.map((node) => {
+          const common = {
+            viewport,
+            selected: selectedSet.has(node.id),
+            isDragging: draggingNodeIds.has(node.id),
+            isConnectTarget: draftEdge?.targetNodeId === node.id,
+            aiHighlight: aiVisual.activeNodes[node.id] ?? null,
+            onSelect: handleSelectNode,
+            onStartDrag: handleStartNodeDrag,
+            onStartResize: handleStartNodeResize,
+            onStartConnect: handleStartConnect,
+            onContextMenu: handleNodeContextMenu,
+          };
+
+          switch (node.type) {
+            case 'text':
+              return (
+                <TextNode
+                  key={node.id}
+                  node={node}
+                  {...common}
+                  onUpdateData={handleUpdateNodeData}
+                />
+              );
+            case 'image':
+              return (
+                <ImageNode
+                  key={node.id}
+                  node={node}
+                  assets={state.assets}
+                  {...common}
+                  onUpdateData={handleUpdateNodeData}
+                  onOpenLightbox={onOpenLightbox}
+                />
+              );
+            case 'link':
+              return (
+                <LinkNode
+                  key={node.id}
+                  node={node}
+                  {...common}
+                  onUpdateData={handleUpdateNodeData}
+                  onNotify={onNotify}
+                />
+              );
+            case 'checklist':
+              return (
+                <ChecklistNode
+                  key={node.id}
+                  node={node}
+                  {...common}
+                  onUpdateData={handleUpdateNodeData}
+                />
+              );
+            case 'code':
+              return (
+                <CodeNode
+                  key={node.id}
+                  node={node}
+                  {...common}
+                  onUpdateData={handleUpdateNodeData}
+                  onNotify={onNotify}
+                />
+              );
+            case 'palette':
+              return (
+                <PaletteNode
+                  key={node.id}
+                  node={node}
+                  {...common}
+                  onUpdateData={handleUpdateNodeData}
+                  onNotify={onNotify}
+                />
+              );
+            case 'creator':
+              return (
+                <CreatorNode
+                  key={node.id}
+                  node={node}
+                  assets={state.assets}
+                  isImporting={importingNodeIds.has(node.id)}
+                  {...common}
+                  onUpdateData={handleUpdateNodeData}
+                  onOpenLightbox={onOpenLightbox}
+                  onNotify={onNotify}
+                />
+              );
+            case 'post':
+              return (
+                <PostNode
+                  key={node.id}
+                  node={node}
+                  assets={state.assets}
+                  isImporting={importingNodeIds.has(node.id)}
+                  {...common}
+                  onUpdateData={handleUpdateNodeData}
+                  onOpenLightbox={onOpenLightbox}
+                  onNotify={onNotify}
+                />
+              );
+            default:
+              return null;
+          }
+        })}
+      </div>
+    </>
+  ), [
+    viewport, visibleGroupNodes, visibleCardNodes, groupMemberCounts, selectedSet,
+    aiVisual.activeNodes, aiVisual.animatedEdge, state.document.nodes, state.document.edges,
+    state.selectedEdgeId, state.assets, draftEdge, alignmentGuides, draggingNodeIds, importingNodeIds,
+    handleSelectNode, handleStartNodeDrag, handleStartNodeResize, handleStartConnect,
+    handleNodeContextMenu, handleUpdateNodeData, onOpenLightbox, onNotify,
+  ]);
 
   const targetContextNode =
     contextMenu?.kind === 'node'
@@ -1677,10 +1814,11 @@ export const CanvasWorkspace = forwardRef<
       data-testid="nodal-canvas-workspace"
       data-cursor={isPanning || spacePressed ? 'grabbing' : 'grab'}
       data-ai-active={isAiLiveOnThisCanvas ? 'true' : undefined}
-      data-viewport-x={viewport.x.toFixed(1)}
-      data-viewport-y={viewport.y.toFixed(1)}
-      data-viewport-zoom={viewport.zoom.toFixed(3)}
+      data-viewport-x={view.x.toFixed(1)}
+      data-viewport-y={view.y.toFixed(1)}
+      data-viewport-zoom={view.zoom.toFixed(3)}
       tabIndex={0}
+      onPointerDownCapture={cancelCameraAnim}
       onPointerDown={handleCanvasPointerDown}
       onContextMenu={handleCanvasContextMenu}
       onDragOver={handleCanvasDragOver}
@@ -1697,161 +1835,20 @@ export const CanvasWorkspace = forwardRef<
             backgroundImage:
               'radial-gradient(circle, var(--canvas-dot) 1.15px, transparent 1.15px)',
             backgroundSize: `${gridMetrics.stepScreen}px ${gridMetrics.stepScreen}px`,
-            backgroundPosition: `${viewport.x}px ${viewport.y}px`,
+            backgroundPosition: `${view.x}px ${view.y}px`,
           }}
         />
       )}
 
-      {/* Zero-Blur Native-Resolution World Container (NO CSS transform: scale!) */}
       <div
         className="nodal-world-layer"
+        style={{ transform }}
         data-testid="nodal-world-layer"
-        data-viewport-x={viewport.x.toFixed(1)}
-        data-viewport-y={viewport.y.toFixed(1)}
-        data-viewport-zoom={viewport.zoom.toFixed(3)}
+        data-viewport-x={view.x.toFixed(1)}
+        data-viewport-y={view.y.toFixed(1)}
+        data-viewport-zoom={view.zoom.toFixed(3)}
       >
-        {/* Layer 1: Group Frames behind cards */}
-        <div className="nodal-groups-layer">
-          {visibleGroupNodes.map((group) => (
-            <GroupNode
-              key={group.id}
-              node={group}
-              viewport={viewport}
-              memberCount={groupMemberCounts.get(group.id) ?? 0}
-              selected={selectedSet.has(group.id)}
-              aiHighlight={aiVisual.activeNodes[group.id] ?? null}
-              onSelect={handleSelectNode}
-              onStartDrag={handleStartNodeDrag}
-              onStartResize={handleStartNodeResize}
-              onContextMenu={handleNodeContextMenu}
-              onUpdateData={handleUpdateNodeData}
-            />
-          ))}
-        </div>
-
-        {/* Layer 2: Screen-Space Razor-Sharp Vector Connectors & Alignment Guides */}
-        <EdgeLayer
-          nodes={state.document.nodes}
-          edges={state.document.edges}
-          viewport={viewport}
-          selectedEdgeId={state.selectedEdgeId}
-          draftEdge={draftEdge}
-          aiAnimatedEdge={aiVisual.animatedEdge}
-          alignmentGuides={alignmentGuides}
-          onSelectEdge={(edgeId) => dispatch({ type: 'SELECT_EDGE', id: edgeId })}
-          onUpdateEdge={(edgeId, patch: Partial<Pick<NodalEdge, 'label' | 'style'>>) =>
-            dispatch({ type: 'UPDATE_EDGE', id: edgeId, patch })
-          }
-          onDeleteEdge={(edgeId) => dispatch({ type: 'DELETE_EDGE', id: edgeId })}
-        />
-
-        {/* Layer 3: Viewport-Culled Native-DPI Node Cards */}
-        <div className="nodal-nodes-layer">
-          {visibleCardNodes.map((node) => {
-            const common = {
-              viewport,
-              selected: selectedSet.has(node.id),
-              isDragging: draggingNodeIds.has(node.id),
-              isConnectTarget: draftEdge?.targetNodeId === node.id,
-              aiHighlight: aiVisual.activeNodes[node.id] ?? null,
-              onSelect: handleSelectNode,
-              onStartDrag: handleStartNodeDrag,
-              onStartResize: handleStartNodeResize,
-              onStartConnect: handleStartConnect,
-              onContextMenu: handleNodeContextMenu,
-            };
-
-            switch (node.type) {
-              case 'text':
-                return (
-                  <TextNode
-                    key={node.id}
-                    node={node}
-                    {...common}
-                    onUpdateData={handleUpdateNodeData}
-                  />
-                );
-              case 'image':
-                return (
-                  <ImageNode
-                    key={node.id}
-                    node={node}
-                    assets={state.assets}
-                    {...common}
-                    onUpdateData={handleUpdateNodeData}
-                    onOpenLightbox={onOpenLightbox}
-                  />
-                );
-              case 'link':
-                return (
-                  <LinkNode
-                    key={node.id}
-                    node={node}
-                    {...common}
-                    onUpdateData={handleUpdateNodeData}
-                    onNotify={onNotify}
-                  />
-                );
-              case 'checklist':
-                return (
-                  <ChecklistNode
-                    key={node.id}
-                    node={node}
-                    {...common}
-                    onUpdateData={handleUpdateNodeData}
-                  />
-                );
-              case 'code':
-                return (
-                  <CodeNode
-                    key={node.id}
-                    node={node}
-                    {...common}
-                    onUpdateData={handleUpdateNodeData}
-                    onNotify={onNotify}
-                  />
-                );
-              case 'palette':
-                return (
-                  <PaletteNode
-                    key={node.id}
-                    node={node}
-                    {...common}
-                    onUpdateData={handleUpdateNodeData}
-                    onNotify={onNotify}
-                  />
-                );
-              case 'creator':
-                return (
-                  <CreatorNode
-                    key={node.id}
-                    node={node}
-                    assets={state.assets}
-                    isImporting={importingNodeIds.has(node.id)}
-                    {...common}
-                    onUpdateData={handleUpdateNodeData}
-                    onOpenLightbox={onOpenLightbox}
-                    onNotify={onNotify}
-                  />
-                );
-              case 'post':
-                return (
-                  <PostNode
-                    key={node.id}
-                    node={node}
-                    assets={state.assets}
-                    isImporting={importingNodeIds.has(node.id)}
-                    {...common}
-                    onUpdateData={handleUpdateNodeData}
-                    onOpenLightbox={onOpenLightbox}
-                    onNotify={onNotify}
-                  />
-                );
-              default:
-                return null;
-            }
-          })}
-        </div>
+        {world}
       </div>
 
       {/* Live AI Co-Pilot Ghost Cursor */}
@@ -2009,7 +2006,7 @@ export const CanvasWorkspace = forwardRef<
 
       {/* Floating Bottom Dock */}
       <CanvasDock
-        zoom={viewport.zoom}
+        zoom={view.zoom}
         gridVisible={grid.visible}
         snapEnabled={grid.snap}
         canUndo={state.past.length > 0}
@@ -2043,7 +2040,7 @@ export const CanvasWorkspace = forwardRef<
       <Minimap
         nodes={state.document.nodes}
         selectedNodeIds={state.selectedNodeIds}
-        viewport={viewport}
+        viewport={view}
         containerSize={containerSize}
         onPanToWorldPoint={(worldX, worldY) => {
           cancelCameraAnim();

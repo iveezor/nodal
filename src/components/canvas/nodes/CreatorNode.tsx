@@ -467,6 +467,7 @@ export const CreatorNode: React.FC<CreatorNodeProps> = ({
           <div className="nodal-creator-identity">
             {node.data.avatarUrl && !avatarFailed ? (
               <img
+                decoding="async"
                 className="nodal-creator-avatar-img"
                 src={node.data.avatarUrl}
                 alt={headerTitle}
@@ -518,6 +519,7 @@ export const CreatorNode: React.FC<CreatorNodeProps> = ({
                   >
                     {thumbSrc ? (
                       <img
+                        decoding="async"
                         className="nodal-creator-thumb-img"
                         src={thumbSrc}
                         alt={att.alt || 'Creator attachment'}
@@ -653,7 +655,7 @@ export const CreatorNode: React.FC<CreatorNodeProps> = ({
                               title="Inspect artwork"
                               onClick={() => openAttachmentInLightbox(firstAtt)}
                             >
-                              <img src={thumbSrc} alt="" draggable={false} />
+                              <img decoding="async" src={thumbSrc} alt="" draggable={false} />
                             </button>
                           )}
                           <div className="nodal-creator-post-copy">
@@ -717,7 +719,7 @@ export const CreatorNode: React.FC<CreatorNodeProps> = ({
                     aria-label="Attach local image"
                     onClick={() => fileInputRef.current?.click()}
                   >
-                    <ImagePlus size={12} />
+                    <ImagePlus size={13} strokeWidth={1.7} aria-hidden="true" />
                   </button>
                 </div>
               )}

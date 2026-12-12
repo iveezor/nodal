@@ -258,6 +258,7 @@ export const LinkNode: React.FC<LinkNodeProps> = ({
             <div className="nodal-link-site-row">
               {node.data.faviconUrl ? (
                 <img
+                  decoding="async"
                   className="nodal-link-favicon"
                   src={node.data.faviconUrl}
                   alt=""
@@ -277,6 +278,7 @@ export const LinkNode: React.FC<LinkNodeProps> = ({
 
           {node.data.previewImage && (
             <img
+              decoding="async"
               className="nodal-link-thumb"
               src={node.data.previewImage}
               alt={node.data.title}

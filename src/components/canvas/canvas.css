@@ -48,7 +48,14 @@
   background-repeat: repeat;
 }
 
-/* Zero-Blur Screen-Space Container Layers (NO CSS transform: scale!) */
+/* Use unscaled layout for text and SVG strokes. Only the world layer is
+   temporarily composited during zoom, then the browser paints at full detail. */
+.nodal-world-layer,
+.nodal-node-pos,
+.nodal-group-pos {
+  transform-origin: 0 0;
+}
+
 .nodal-world-layer {
   position: absolute;
   inset: 0;

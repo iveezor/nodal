@@ -83,8 +83,6 @@ export const NodeCard: React.FC<NodeCardProps> = ({
   const zIndex =
     (selected ? 10000 : aiHighlight ? 8000 : 1000) + zBoost + node.zIndex;
 
-  // Screen-space pure translation on outer wrapper + native CSS `zoom` on inner card
-  // so Blink/WebKit rasterizes text, SVGs, borders, and images at true native DPI!
   const screenX = node.x * viewport.zoom + viewport.x;
   const screenY = node.y * viewport.zoom + viewport.y;
 
@@ -112,7 +110,7 @@ export const NodeCard: React.FC<NodeCardProps> = ({
     <div
       className="nodal-node-pos"
       style={{
-        transform: `translate3d(${screenX}px, ${screenY}px, 0)`,
+        transform: `translate(${screenX}px, ${screenY}px) scale(${viewport.zoom})`,
         zIndex,
       }}
     >
@@ -135,7 +133,6 @@ export const NodeCard: React.FC<NodeCardProps> = ({
         data-ai-active={aiHighlight ? 'true' : undefined}
         data-cursor={isDragging ? 'grabbing' : node.locked ? 'default' : 'grab'}
         style={{
-          zoom: viewport.zoom,
           width: `${node.width}px`,
           height: autoHeight ? 'auto' : `${node.height}px`,
           minHeight: autoHeight ? `${node.height}px` : undefined,
