@@ -2,7 +2,7 @@
 
 # Explore Sky Islands
 
-Choose **Import** on the desktop home screen and select [Sky Islands.nodal](../examples/Sky%20Islands.nodal). Import creates a workspace copy, so you can experiment and keep the original example intact.
+Choose **Import .nodal** on the desktop home screen and select [Sky Islands.nodal](../examples/Sky%20Islands.nodal). Import creates a workspace copy, so you can experiment and keep the original example intact.
 
 Press <kbd>F</kbd> to fit all six cards. Start at **Crystal.png**. One line leads to the colors in the gem. Another leads to the level where players find it. Follow the level to the checklist and code, then read **Motion notes** to see what still needs to happen on pickup.
 
@@ -47,3 +47,16 @@ Use <kbd>⌘</kbd> for the Ctrl shortcuts on macOS. Press <kbd>?</kbd> in the ap
 | Toggle fullscreen | `F11` |
 
 [Compare the design notes with the code using MCP →](mcp.md)
+
+## Home
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="media/home-dark.png">
+  <img src="media/home-light.png" width="100%" alt="Nodal Home with a field for pasting references and previews of Sky Islands, UI and Icon References, and Game Loop and Mechanics.">
+</picture>
+
+Paste a reference link and press Enter to start a canvas, or choose **New Canvas** to begin with a blank board. **Import .nodal** copies an existing file into your workspace.
+
+Select a folder to narrow the list of recent canvases. Each preview shows the saved layout and embedded images. Open the **…** menu to copy a path, rename a workspace file or delete it. Previews skip files larger than 128 MiB. You can still open them.
+
+The quick guide folds away after three returns from a canvas. Select **Quick guide** to show it again. Nodal remembers your choice.

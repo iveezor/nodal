@@ -6,7 +6,7 @@
 
 ## Connect a client
 
-1. In Nodal’s desktop app, choose **Import** on the home screen to copy [Sky Islands.nodal](../examples/Sky%20Islands.nodal) into your workspace.
+1. In Nodal’s desktop app, choose **Import .nodal** on the home screen to copy [Sky Islands.nodal](../examples/Sky%20Islands.nodal) into your workspace.
 2. Open **Settings → MCP Servers → Scan Computer**. Select **Connect** beside your client, such as [Claude Code](https://code.claude.com/docs/en/mcp), [Antigravity for Gemini](https://antigravity.google/docs/mcp/) or [Codex with ChatGPT sign-in](https://developers.openai.com/codex/mcp/).
 3. Reload the client’s MCP servers or restart it. Look for `nodal_active` in its tool list to confirm the connection.
 

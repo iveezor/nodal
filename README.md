@@ -47,7 +47,7 @@ npm ci
 npm run tauri dev
 ```
 
-1. On **Home**, choose **Import** and select [examples/Sky Islands.nodal](examples/Sky%20Islands.nodal). Press <kbd>F</kbd> to see the entire board.
+1. On [**Home**](docs/canvas.md#home), choose **Import .nodal** and select [examples/Sky Islands.nodal](examples/Sky%20Islands.nodal). Press <kbd>F</kbd> to see the entire board.
 2. Press <kbd>Ctrl</kbd> + <kbd>K</kbd> or <kbd>⌘</kbd> + <kbd>K</kbd> and type `gem` to find the pickup code. Drag in a new reference or press <kbd>Shift</kbd> + <kbd>A</kbd> to add a card.
 3. To try AI, open **Settings → MCP Servers**, connect a client and follow the [read-only walkthrough](docs/mcp.md#try-a-read-only-handoff). Edits through MCP are off by default.
 
