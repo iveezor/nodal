@@ -12,20 +12,20 @@
   user-select: none;
   touch-action: none;
   outline: none;
-  cursor: grab;
+  cursor: var(--cursor-grab, grab);
   transition: background-color var(--dur-base) var(--ease-standard);
 }
 
 .nodal-canvas-root.is-panning {
-  cursor: grabbing;
+  cursor: var(--cursor-grabbing, grabbing);
 }
 
 .nodal-canvas-root.is-marquee {
-  cursor: crosshair;
+  cursor: var(--cursor-grab, crosshair);
 }
 
 .nodal-canvas-root.is-connecting {
-  cursor: crosshair;
+  cursor: var(--cursor-grab, crosshair);
 }
 
 .nodal-canvas-root.is-drag-over::after {
@@ -37,26 +37,6 @@
   background: var(--accent-softer);
   pointer-events: none;
   z-index: var(--z-popover);
-}
-
-/* Subtle Breathing Ambient Veil (halved intensity on Canvas per design spec) */
-.nodal-canvas-ambient {
-  position: absolute;
-  top: -120px;
-  left: 50%;
-  width: 780px;
-  height: 280px;
-  pointer-events: none;
-  background: radial-gradient(
-    ellipse at center,
-    var(--ambient-blue) 0%,
-    var(--ambient-indigo) 42%,
-    transparent 74%
-  );
-  opacity: 0.45;
-  z-index: 0;
-  animation: nodal-breathe-aura 8s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 /* Adaptive Infinite Dot Grid */
@@ -243,7 +223,7 @@
   box-shadow: var(--shadow-card);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  cursor: move;
+  cursor: var(--cursor-grab, move);
   animation: nodal-card-fade 160ms var(--ease-standard) backwards;
   transition:
     border-color var(--dur-fast) var(--ease-standard),
@@ -271,13 +251,13 @@
 }
 
 .nodal-node-card.is-dragging {
-  cursor: grabbing;
+  cursor: var(--cursor-grabbing, grabbing);
   animation: none;
   box-shadow: var(--shadow-card-selected);
 }
 
 .nodal-node-card.is-locked {
-  cursor: default;
+  cursor: var(--cursor-default, default);
 }
 
 .nodal-node-card.is-connect-target {
@@ -295,7 +275,7 @@
   border-bottom: 1px solid var(--border-subtle);
   border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
   flex-shrink: 0;
-  cursor: move;
+  cursor: var(--cursor-grab, move);
 }
 
 .nodal-node-card.is-accented .nodal-node-header {
@@ -303,7 +283,7 @@
 }
 
 .nodal-node-card.is-locked .nodal-node-header {
-  cursor: default;
+  cursor: var(--cursor-default, default);
 }
 
 .nodal-node-dot {
@@ -341,7 +321,7 @@
   font-weight: 600;
   outline: none;
   user-select: text;
-  cursor: text;
+  cursor: var(--cursor-text, text);
 }
 
 .nodal-node-header-right {
@@ -388,7 +368,7 @@
   border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-tertiary);
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   padding: 0;
   transition:
     background-color var(--dur-fast) var(--ease-standard),
@@ -428,7 +408,7 @@
   border: 1.5px solid var(--accent);
   opacity: 0;
   transform: scale(0.8);
-  cursor: crosshair;
+  cursor: var(--cursor-pointer, crosshair);
   z-index: 12;
   transition:
     opacity var(--dur-fast) var(--ease-standard),
@@ -484,7 +464,7 @@
   bottom: 2px;
   width: 16px;
   height: 16px;
-  cursor: nwse-resize;
+  cursor: var(--cursor-resize, nwse-resize);
   opacity: 0;
   pointer-events: auto;
   display: flex;
@@ -546,13 +526,13 @@
   align-items: center;
   gap: 8px;
   padding: 11px 15px 9px;
-  cursor: move;
+  cursor: var(--cursor-grab, move);
   flex-shrink: 0;
   pointer-events: auto;
 }
 
 .nodal-group-card.is-locked .nodal-group-header {
-  cursor: default;
+  cursor: var(--cursor-default, default);
 }
 
 .nodal-group-title-wrap {
@@ -622,7 +602,7 @@
   font-size: 12px;
   line-height: 1.55;
   color: var(--text-secondary);
-  cursor: text;
+  cursor: var(--cursor-text, text);
   user-select: text;
   display: flex;
   flex-direction: column;
@@ -695,7 +675,7 @@
   padding: 7px 9px;
   outline: none;
   user-select: text;
-  cursor: text;
+  cursor: var(--cursor-text, text);
 }
 
 /* Shared Tag Chips Row */
@@ -727,7 +707,7 @@
   border: none;
   background: transparent;
   color: inherit;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   padding: 0;
   display: inline-flex;
   align-items: center;
@@ -816,7 +796,7 @@
   color: var(--text-primary);
   font-size: 11px;
   font-weight: 500;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   box-shadow: var(--shadow-xs);
   transition:
     background-color var(--dur-fast),
@@ -854,7 +834,7 @@
   color: var(--text-primary);
   font-size: 11.5px;
   font-weight: 500;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   transition: border-color var(--dur-fast), color var(--dur-fast), background-color var(--dur-fast);
 }
 
@@ -945,7 +925,7 @@
   color: var(--accent);
   font-size: 11px;
   font-weight: 600;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   flex-shrink: 0;
   transition: background-color var(--dur-fast), border-color var(--dur-fast);
 }
@@ -1129,7 +1109,7 @@
   color: var(--accent);
   font-size: 11px;
   font-weight: 600;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   transition: background-color var(--dur-fast);
 }
 
@@ -1185,7 +1165,7 @@
   align-items: center;
   justify-content: center;
   padding: 0;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   flex-shrink: 0;
   transition:
     background-color var(--dur-fast) var(--ease-standard),
@@ -1236,7 +1216,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   padding: 0;
   flex-shrink: 0;
   transition: opacity var(--dur-fast), color var(--dur-fast);
@@ -1292,7 +1272,7 @@
   font-size: 10px;
   font-weight: 500;
   outline: none;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
 }
 
 .nodal-code-lang-select:focus {
@@ -1338,7 +1318,7 @@
   caret-color: var(--accent);
   resize: none;
   user-select: text;
-  cursor: text;
+  cursor: var(--cursor-text, text);
 }
 
 .nodal-code-textarea::selection {
@@ -1379,7 +1359,7 @@
   height: 44px;
   border-radius: var(--radius-sm);
   border: 1px solid rgba(128, 128, 128, 0.22);
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   padding: 0;
   display: flex;
   align-items: center;
@@ -1410,7 +1390,7 @@
   font-weight: 500;
   color: var(--text-primary);
   text-transform: uppercase;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
 }
 
 .nodal-swatch-label {
@@ -1432,7 +1412,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   transition: border-color var(--dur-fast), color var(--dur-fast), background-color var(--dur-fast);
 }
 
@@ -1458,7 +1438,7 @@
   border: 1px solid var(--border-default);
   border-radius: var(--radius-xs);
   background: transparent;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   flex-shrink: 0;
 }
 
@@ -1498,7 +1478,7 @@
   stroke: transparent;
   stroke-width: 14px;
   pointer-events: stroke;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
 }
 
 .nodal-edge-path {
@@ -1541,7 +1521,7 @@
   font-weight: 500;
   white-space: nowrap;
   pointer-events: auto;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   box-shadow: var(--shadow-xs);
 }
 
@@ -1669,7 +1649,7 @@
   font-size: 12.2px;
   font-weight: 450;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   transition: background-color var(--dur-fast), color var(--dur-fast);
 }
 
@@ -1722,7 +1702,7 @@
   border-radius: 50%;
   border: 1.5px solid transparent;
   background: var(--node-dot);
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   padding: 0;
   transition: transform var(--dur-fast) var(--ease-spring), box-shadow var(--dur-fast);
 }
@@ -1769,7 +1749,7 @@
   font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 600;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   transition: background-color var(--dur-fast), border-color var(--dur-fast);
 }
 
@@ -1793,7 +1773,7 @@
   font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 500;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   transition:
     background-color var(--dur-fast) var(--ease-standard),
     color var(--dur-fast) var(--ease-standard);
@@ -1811,7 +1791,7 @@
 
 .nodal-dock-btn:disabled {
   opacity: 0.36;
-  cursor: default;
+  cursor: var(--cursor-default, default);
 }
 
 .nodal-dock-zoom-btn {
@@ -1866,7 +1846,7 @@
   color: var(--text-secondary);
   font-family: var(--font-mono);
   font-size: 11px;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
 }
 
 .nodal-minimap-toggle:hover {
@@ -1886,7 +1866,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   z-index: 2;
   opacity: 0.78;
 }
@@ -1900,7 +1880,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
 }
 
 .nodal-minimap-count {
@@ -2042,7 +2022,7 @@
   border: 1px solid var(--border-subtle);
   background: var(--bg-code);
   overflow: hidden;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2109,7 +2089,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   flex-shrink: 0;
   transition:
     background-color var(--dur-fast),
@@ -2223,7 +2203,7 @@
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
   overflow: hidden;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   flex-shrink: 0;
 }
 
@@ -2356,7 +2336,7 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  cursor: text;
+  cursor: var(--cursor-text, text);
   user-select: text;
   flex-shrink: 0;
 }
@@ -2404,7 +2384,7 @@
   border: 1px solid var(--border-subtle);
   background: var(--bg-code);
   overflow: hidden;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2416,7 +2396,7 @@
 }
 
 .nodal-post-media-item.is-video {
-  cursor: default;
+  cursor: var(--cursor-default, default);
 }
 
 .nodal-post-media-img,
@@ -2523,7 +2503,7 @@
   font-family: var(--font-sans);
   font-size: 10.5px;
   font-weight: 500;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   flex-shrink: 0;
   transition: border-color var(--dur-fast), color var(--dur-fast);
 }
@@ -2562,21 +2542,6 @@
       0 0 0 1px rgba(138, 180, 248, 0.52),
       0 0 28px rgba(138, 180, 248, 0.26),
       var(--shadow-card-hover);
-  }
-}
-
-@keyframes nodal-ai-perimeter-sweep {
-  0% {
-    background-position: 0% 50%;
-    opacity: 0.65;
-  }
-  50% {
-    background-position: 100% 50%;
-    opacity: 1;
-  }
-  100% {
-    background-position: 0% 50%;
-    opacity: 0.65;
   }
 }
 
@@ -2647,42 +2612,6 @@
   line-height: 1;
 }
 
-/* Minimal Top-Edge Breathing Google Energy Perimeter Sheen inside Canvas */
-.nodal-canvas-ai-perimeter {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  pointer-events: none;
-  z-index: var(--z-dock);
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(66, 133, 244, 0.55) 22%,
-    #8ab4f8 50%,
-    rgba(197, 185, 255, 0.72) 72%,
-    transparent 100%
-  );
-  background-size: 200% 100%;
-  animation: nodal-ai-perimeter-sweep 3.2s ease-in-out infinite;
-}
-
-.nodal-canvas-ai-perimeter::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 12%;
-  right: 12%;
-  height: 26px;
-  background: radial-gradient(
-    ellipse at top center,
-    rgba(138, 180, 248, 0.16) 0%,
-    transparent 74%
-  );
-  pointer-events: none;
-}
-
 /* Compact Floating Top-Center AI Status Pill */
 .nodal-canvas-ai-pill {
   position: absolute;
@@ -2739,7 +2668,7 @@
   font-family: var(--font-sans);
   font-size: 11px;
   font-weight: 500;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   transition: border-color var(--dur-fast), color var(--dur-fast), background-color var(--dur-fast);
 }
 
@@ -2854,7 +2783,7 @@
   font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 500;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   transition:
     border-color var(--dur-fast) var(--ease-standard),
     background-color var(--dur-fast) var(--ease-standard),
@@ -3008,7 +2937,7 @@
   font-family: var(--font-sans);
   font-size: 11.8px;
   font-weight: 600;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   transition: border-color var(--dur-fast), background-color var(--dur-fast);
 }
 
@@ -3094,7 +3023,7 @@
   font-family: var(--font-sans);
   font-size: 11px;
   font-weight: 500;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   flex-shrink: 0;
   transition:
     border-color var(--dur-fast),
@@ -3135,7 +3064,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   transition: border-color var(--dur-fast), background-color var(--dur-fast);
 }
 
@@ -3146,7 +3075,7 @@
 
 .nodal-connect-arrange-btn:disabled {
   opacity: 0.45;
-  cursor: default;
+  cursor: var(--cursor-default, default);
 }
 
 .nodal-connect-arrange-btn.is-stop {
@@ -3165,7 +3094,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   flex-shrink: 0;
   transition: border-color var(--dur-fast), color var(--dur-fast);
 }

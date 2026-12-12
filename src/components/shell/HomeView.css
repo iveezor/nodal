@@ -148,7 +148,7 @@ button.nodal-home-status:hover {
 .nodal-quick-paste-submit:disabled {
   background-color: var(--accent-soft);
   color: var(--accent);
-  cursor: default;
+  cursor: var(--cursor-default, default);
 }
 
 .nodal-quick-paste-submit:enabled:hover {

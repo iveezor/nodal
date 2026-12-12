@@ -9,25 +9,7 @@
   inherits: false;
 }
 
-@property --nodal-cursor-angle {
-  syntax: '<angle>';
-  initial-value: 0deg;
-  inherits: false;
-}
-
-/* 1. Breathing Ambient Veil — calm 8s radial aura on Canvas top edge */
-@keyframes nodal-breathe-aura {
-  0%, 100% {
-    opacity: 0.52;
-    transform: translateX(-50%) scale(1);
-  }
-  50% {
-    opacity: 0.92;
-    transform: translateX(-50%) scale(1.045);
-  }
-}
-
-/* 2. Slow movement at the edges of Home */
+/* Slow movement at the edges of Home */
 @keyframes nodal-home-tilt {
   from {
     transform: translate(-52%, -51%) rotate(calc(var(--tilt) - 5deg)) scaleY(var(--depth, 1));
@@ -37,13 +19,13 @@
   }
 }
 
-/* 3. Reflections move along the ring, independent of its tilt */
+/* Reflections move along the ring, independent of its tilt */
 @keyframes nodal-home-reflection {
   from { transform: rotate(-20deg); }
   to { transform: rotate(25deg); }
 }
 
-/* 4. Sidebar Moving Breathing AI Gradient Orbit */
+/* Sidebar Moving Breathing AI Gradient Orbit */
 @keyframes nodal-ai-orbit {
   to {
     --nodal-ai-angle: 360deg;
@@ -59,23 +41,7 @@
   }
 }
 
-/* 5. Custom AI Cursor Orbiting Ring */
-@keyframes nodal-cursor-orbit {
-  to {
-    --nodal-cursor-angle: 360deg;
-  }
-}
-
-@keyframes nodal-cursor-spark-orbit {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* 6. Whisper-Soft Breathing Micro-Aura on primary CTA */
+/* Whisper-Soft Breathing Micro-Aura on primary CTA */
 @keyframes nodal-micro-aura {
   0%, 100% {
     box-shadow: 0 0 0 0 var(--accent-soft), 0 1px 2px rgba(26, 115, 232, 0.22);
@@ -85,7 +51,7 @@
   }
 }
 
-/* 7. Breathing Save & Live Status Indicator Dot — calm 3.2s pulse */
+/* Breathing Save & Live Status Indicator Dot — calm 3.2s pulse */
 @keyframes nodal-breathe-dot {
   0%, 100% {
     opacity: 0.65;
@@ -97,7 +63,7 @@
   }
 }
 
-/* 8. Breathing Active Selection Halo — ultra-subtle 4.6s soft ring breath on selected nodes */
+/* Breathing Active Selection Halo — ultra-subtle 4.6s soft ring breath on selected nodes */
 @keyframes nodal-breathe-focus {
   0%, 100% {
     box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 4px var(--accent-soft), var(--shadow-card-hover);
@@ -107,7 +73,7 @@
   }
 }
 
-/* 9. Page & Canvas Switch Transition (HomeView <-> CanvasWorkspace, Canvas A <-> Canvas B) */
+/* Page & Canvas Switch Transition (HomeView <-> CanvasWorkspace, Canvas A <-> Canvas B) */
 @keyframes nodal-page-enter {
   from {
     opacity: 0.15;
@@ -131,7 +97,7 @@
   }
 }
 
-/* 10. Right-Click Context Menu & Dropdown Entrance */
+/* Right-Click Context Menu & Dropdown Entrance */
 @keyframes nodal-popover-enter {
   from {
     opacity: 0;
@@ -143,7 +109,7 @@
   }
 }
 
-/* 11. Command Palette / Settings / Shortcuts Modal Entrance */
+/* Command Palette / Settings / Shortcuts Modal Entrance */
 @keyframes nodal-modal-enter {
   from {
     opacity: 0;
@@ -155,7 +121,7 @@
   }
 }
 
-/* 12. Backdrop Fade Entrance */
+/* Backdrop Fade Entrance */
 @keyframes nodal-backdrop-enter {
   from {
     opacity: 0;
@@ -165,7 +131,7 @@
   }
 }
 
-/* 13. Newly Created Node Spawn Fade (No scale transform to keep native-DPI crisp!) */
+/* Newly Created Node Spawn Fade (No scale transform to keep native-DPI crisp!) */
 @keyframes nodal-node-spawn {
   from {
     opacity: 0;
@@ -175,7 +141,7 @@
   }
 }
 
-/* 14. Link Metadata Fetch Shimmer */
+/* Link Metadata Fetch Shimmer */
 @keyframes nodal-shimmer {
   0% {
     background-position: -200% 0;
@@ -185,7 +151,7 @@
   }
 }
 
-/* 15. Toast Slide & Fade Entrance (top-right below TopBar) */
+/* Toast Slide & Fade Entrance (top-right below TopBar) */
 @keyframes nodal-toast-enter {
   from {
     opacity: 0;
@@ -197,7 +163,7 @@
   }
 }
 
-/* 16. Lightbox Image Zoom Entrance */
+/* Lightbox Image Zoom Entrance */
 @keyframes nodal-lightbox-enter {
   from {
     opacity: 0;
@@ -209,7 +175,7 @@
   }
 }
 
-/* 17. Subtle Spin for Loading Icons */
+/* Subtle Spin for Loading Icons */
 @keyframes nodal-spin {
   to {
     transform: rotate(360deg);
@@ -246,24 +212,6 @@
 
 .nodal-tab-transition {
   animation: nodal-tab-enter 180ms var(--ease-standard) both;
-}
-
-.nodal-ambient-veil {
-  position: absolute;
-  top: -120px;
-  left: 50%;
-  width: 780px;
-  height: 280px;
-  pointer-events: none;
-  z-index: 0;
-  background: radial-gradient(
-    ellipse at center,
-    var(--ambient-blue) 0%,
-    var(--ambient-indigo) 42%,
-    transparent 74%
-  );
-  animation: nodal-breathe-aura 8s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 /* Home uses the film's ring materials. Tilt the circular surfaces as a unit
@@ -377,7 +325,6 @@
   animation: nodal-micro-aura 3.8s ease-in-out infinite;
 }
 
-[data-breathing="off"] .nodal-ambient-veil,
 [data-breathing="off"] .nodal-breathe-cta,
 [data-breathing="off"] .nodal-eyebrow-dot,
 [data-breathing="off"] .nodal-save-dot,

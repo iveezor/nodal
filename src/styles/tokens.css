@@ -84,9 +84,7 @@
   --syn-type: #0F766E;
   --syn-comment: #80868B;
 
-  /* Ambient light, Home and AI (Light) */
-  --ambient-blue: rgba(66, 133, 244, 0.09);
-  --ambient-indigo: rgba(124, 158, 245, 0.06);
+  /* Home and AI (Light) */
   --home-glow: rgba(226, 237, 252, 0.43);
   --home-trace: rgba(53, 78, 119, 0.093);
   --home-outline: rgba(109, 128, 156, 0.23);
@@ -235,9 +233,7 @@
   --syn-type: #78D9EC;
   --syn-comment: #74787D;
 
-  /* Ambient light, Home and AI (Dark) */
-  --ambient-blue: rgba(66, 133, 244, 0.11);
-  --ambient-indigo: rgba(138, 180, 248, 0.06);
+  /* Home and AI (Dark) */
   --home-glow: rgba(41, 54, 71, 0.36);
   --home-trace: rgba(163, 190, 232, 0.10);
   --home-outline: rgba(139, 164, 197, 0.19);

@@ -50,7 +50,7 @@ function NodalRoot() {
 
   return (
     <>
-      <CustomCursor aiActive={isAiWorking} />
+      <CustomCursor theme={theme} aiActive={isAiWorking} />
       <AppShell canvasRef={canvasRef}>
         {view === 'canvas' && activeCanvas ? (
           <div

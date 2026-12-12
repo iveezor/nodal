@@ -299,7 +299,7 @@ export const CanvasWorkspace = forwardRef<
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
 
   const pointerSessionRef = useRef<ActivePointerSession | null>(null);
-  const lastMouseScreenRef = useRef<Point>({ x: 520, y: 340 });
+  const lastMouseClientRef = useRef<Point | null>(null);
   const cameraAnimRef = useRef<number | null>(null);
   const autosaveTimerRef = useRef<number | null>(null);
   const loadedPathRef = useRef<string>(canvas.path);
@@ -793,8 +793,8 @@ export const CanvasWorkspace = forwardRef<
   // Window-level pointer listeners for crisp tracking at any zoom without hijacking dblclick
   useEffect(() => {
     const handleWindowPointerMove = (e: PointerEvent) => {
-      const screenPt = getLocalScreenPoint(e.clientX, e.clientY);
-      lastMouseScreenRef.current = screenPt;
+      // Avoid a layout read on every hover. Shift+A resolves to local coordinates on demand.
+      lastMouseClientRef.current = { x: e.clientX, y: e.clientY };
 
       const session = pointerSessionRef.current;
       if (!session || session.pointerId !== e.pointerId) return;
@@ -818,6 +818,7 @@ export const CanvasWorkspace = forwardRef<
         return;
       }
 
+      const screenPt = getLocalScreenPoint(e.clientX, e.clientY);
       if (session.kind === 'marquee') {
         session.currentScreen = screenPt;
         setMarqueeScreen(normalizeRect(session.startScreen, screenPt));
@@ -1086,7 +1087,8 @@ export const CanvasWorkspace = forwardRef<
 
       if (e.shiftKey && !mod && e.key.toLowerCase() === 'a') {
         e.preventDefault();
-        const screenPos = lastMouseScreenRef.current;
+        const client = lastMouseClientRef.current;
+        const screenPos = client ? getLocalScreenPoint(client.x, client.y) : { x: 520, y: 340 };
         const worldPos = screenToWorld(
           screenPos,
           stateRef.current.document.viewport,
@@ -1255,6 +1257,7 @@ export const CanvasWorkspace = forwardRef<
   }, [
     saveNow,
     fitToView,
+    getLocalScreenPoint,
     zoomStep,
     resetZoom,
     getViewportCenterWorld,
@@ -1268,7 +1271,7 @@ export const CanvasWorkspace = forwardRef<
     cancelCameraAnim();
 
     const screenPt = getLocalScreenPoint(e.clientX, e.clientY);
-    lastMouseScreenRef.current = screenPt;
+    lastMouseClientRef.current = { x: e.clientX, y: e.clientY };
 
     const isMiddle = e.button === 1;
     const isLeft = e.button === 0;
@@ -1684,18 +1687,6 @@ export const CanvasWorkspace = forwardRef<
       onDragLeave={handleCanvasDragLeave}
       onDrop={(e) => void handleCanvasDrop(e)}
     >
-      {/* Subtle Breathing Ambient Veil */}
-      <div className="nodal-canvas-ambient" aria-hidden="true" />
-
-      {/* Minimal Breathing Google Energy Canvas Perimeter Sheen when AI is live */}
-      {isAiLiveOnThisCanvas && (
-        <div
-          className="nodal-canvas-ai-perimeter"
-          data-testid="canvas-ai-perimeter"
-          aria-hidden="true"
-        />
-      )}
-
       {/* Adaptive Infinite Dot Grid */}
       {grid.visible && (
         <div
