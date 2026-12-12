@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { onDesktopDrop } from '../lib/desktopDrop';
 import { ARCHIVE_FOLDER, isArchived } from '../lib/workspacePaths';
 import {
   createCanvas,
@@ -1054,15 +1055,16 @@ export function WorkspaceProvider({ children, beforeLeave }: {
   );
 
   const importDroppedNodalFile = useCallback(
-    async (file: File, targetFolderRelPath = '') => {
+    async (file: File | string, targetFolderRelPath = '') => {
       try {
         if ((await beforeLeave?.()) === false) return;
-        const buffer = await file.arrayBuffer();
-        const res = await importNodalBinaryBytes(
-          file.name,
-          new Uint8Array(buffer),
-          targetFolderRelPath,
-        );
+        const res = typeof file === 'string'
+          ? await importCanvasFile(file, targetFolderRelPath)
+          : await importNodalBinaryBytes(
+              file.name,
+              new Uint8Array(await file.arrayBuffer()),
+              targetFolderRelPath,
+            );
         setTree(res.tree);
         if (targetFolderRelPath) expandFolder(targetFolderRelPath);
         setActiveCanvas(res.canvas);
@@ -1084,6 +1086,14 @@ export function WorkspaceProvider({ children, beforeLeave }: {
     },
     [beforeLeave, expandFolder, pushToast],
   );
+
+  useEffect(() => {
+    if (!isTauri || !navigator.userAgent.includes('Linux')) return;
+    const unlisten = onDesktopDrop(importDroppedNodalFile, (title) => {
+      pushToast({ title, variant: 'error' });
+    });
+    return () => { void unlisten.then(stop => stop()); };
+  }, [importDroppedNodalFile, isTauri, pushToast]);
 
   const changeWorkspaceRoot = useCallback(
     async (customPath?: string) => {

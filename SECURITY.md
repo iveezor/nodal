@@ -2,7 +2,7 @@
 
 ## Get the current desktop build
 
-Use the [latest GitHub release](https://github.com/iveezor/nodal/releases/latest). The first public release is **v0.3.6**. Earlier test builds lack some of the file safeguards and MCP access checks described below.
+Use the [latest GitHub release](https://github.com/iveezor/nodal/releases/latest). The first public release is **v0.3.7**. Use the latest version for file safeguards and MCP access checks.
 
 The project does not currently code-sign Windows installers or notarize macOS builds. Your operating system may warn about the publisher or block installation. You can also [build from source](CONTRIBUTING.md).
 

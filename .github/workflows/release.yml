@@ -105,7 +105,7 @@ jobs:
         with:
           workspaces: './src-tauri -> target'
 
-      - name: Use the release version in the desktop package and sidebar
+      - name: Use the release version in the desktop package, sidebar and MCP server
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         shell: bash
@@ -116,6 +116,12 @@ jobs:
             const data = JSON.parse(fs.readFileSync(path, 'utf8'));
             data.version = process.env.VERSION;
             fs.writeFileSync(path, JSON.stringify(data, null, 2));
+          }
+          for (const path of ['src-tauri/Cargo.toml', 'src-tauri/Cargo.lock']) {
+            const text = fs.readFileSync(path, 'utf8');
+            const pkg = /(^name = "nodal"\r?\nversion = ")\d+\.\d+\.\d+"/m;
+            if (!pkg.test(text)) throw new Error('Missing Nodal package in ' + path);
+            fs.writeFileSync(path, text.replace(pkg, (_, prefix) => prefix + process.env.VERSION + '"'));
           }
           NODE
 

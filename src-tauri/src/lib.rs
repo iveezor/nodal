@@ -1,3 +1,5 @@
+#[cfg(target_os = "linux")]
+mod desktop_drop;
 pub mod link_preview;
 pub mod mcp_clients;
 pub mod mcp_server;
@@ -444,6 +446,19 @@ pub fn run() {
         }));
     }
 
+    let context = tauri::generate_context!();
+    #[cfg(target_os = "linux")]
+    let context = {
+        let mut context = context;
+        for window in &mut context.config_mut().app.windows {
+            window.drag_drop_enabled = true;
+        }
+        builder = builder
+            .manage(desktop_drop::DroppedImages::default())
+            .on_window_event(desktop_drop::handle);
+        context
+    };
+
     let app = builder
         .manage(app_state)
         .setup(|app| {
@@ -476,6 +491,8 @@ pub fn run() {
             export_canvas_copy,
             import_canvas_file,
             import_canvas_bytes,
+            #[cfg(target_os = "linux")]
+            desktop_drop::take_dropped_image,
             fetch_link_metadata,
             import_social_url,
             mcp_scan_clients,
@@ -491,7 +508,7 @@ pub fn run() {
             open_nodal_file_dialog,
             pick_workspace_folder_dialog,
         ])
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while building Nodal Tauri application");
 
     app.run(|app_handle, event| {
