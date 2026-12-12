@@ -1782,10 +1782,10 @@ export async function renameEntry(
   const oldPath = toVirtualAbsPath(state.rootPath, cleanOldRel);
   const newPath = toVirtualAbsPath(state.rootPath, newRelPath);
 
+  if (newRelPath !== cleanOldRel && (state.files[newRelPath] || state.folders.includes(newRelPath))) {
+    throw new Error(`An entry named "${cleanNewName}" already exists here.`);
+  }
   if (isFile) {
-    if (newRelPath !== cleanOldRel && state.files[newRelPath]) {
-      throw new Error(`A canvas named "${cleanNewName}" already exists here.`);
-    }
     const record = state.files[cleanOldRel];
     delete state.files[cleanOldRel];
     record.relPath = newRelPath;
@@ -1883,6 +1883,10 @@ export async function moveEntry(
       newRelPath: cleanSource,
       tree: buildWorkspaceTreeFromBrowserState(state),
     };
+  }
+
+  if (state.files[newRelPath] || state.folders.includes(newRelPath)) {
+    throw new Error(`An entry named "${baseName}" already exists in the destination folder.`);
   }
 
   const oldPath = toVirtualAbsPath(state.rootPath, cleanSource);

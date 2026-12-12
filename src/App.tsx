@@ -90,6 +90,14 @@ function NodalRoot() {
 }
 
 export function App() {
+  useEffect(() => {
+    // Cancel the webview default even where controls stop propagation. Custom
+    // React menus still receive the event in the sidebar and on the canvas.
+    const preventWebviewMenu = (event: MouseEvent) => event.preventDefault();
+    window.addEventListener('contextmenu', preventWebviewMenu, true);
+    return () => window.removeEventListener('contextmenu', preventWebviewMenu, true);
+  }, []);
+
   return (
     <WorkspaceProvider>
       <NodalRoot />

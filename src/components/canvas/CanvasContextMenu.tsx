@@ -178,8 +178,17 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
         onClose();
       }
     };
+    const closeOutside = (e: Event) => {
+      if (!menuRef.current?.contains(e.target as Node)) onClose();
+    };
     window.addEventListener('keydown', onGlobalKey);
-    return () => window.removeEventListener('keydown', onGlobalKey);
+    document.addEventListener('pointerdown', closeOutside, true);
+    document.addEventListener('contextmenu', closeOutside, true);
+    return () => {
+      window.removeEventListener('keydown', onGlobalKey);
+      document.removeEventListener('pointerdown', closeOutside, true);
+      document.removeEventListener('contextmenu', closeOutside, true);
+    };
   }, [onClose]);
 
   const filteredItems = useMemo(() => {

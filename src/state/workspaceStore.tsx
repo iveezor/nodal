@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { ARCHIVE_FOLDER, isArchived } from '../lib/workspacePaths';
 import {
   createCanvas,
   createFolder,
@@ -846,72 +847,88 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     [expandFolder, pushToast],
   );
 
-  const renameWorkspaceEntry = useCallback(
-    async (relPath: string, newName: string) => {
-      try {
-        const res = await renameEntry(relPath, newName);
-        setTree(res.tree);
+  // Serialize path changes with autosaves so a delayed write cannot recreate a
+  // deleted file or save an old copy at the previous location.
+  const writes = useRef(Promise.resolve());
+  const enqueueWrite = useCallback((work: () => Promise<void>) => {
+    const next = writes.current.then(work);
+    writes.current = next.catch(() => {});
+    return next;
+  }, []);
+  const live = useRef({ liveDocument, liveAssets, saveStatus });
+  live.current = { liveDocument, liveAssets, saveStatus };
 
+  const relocate = useCallback((source: string, value: string, action: 'rename' | 'move') =>
+    enqueueWrite(async () => {
+      try {
         const current = activeCanvasRef.current;
-        if (current) {
-          if (current.path === res.oldPath || current.relPath === relPath) {
-            const cleanTitle = basenameOf(res.newPath).replace(/\.nodal$/i, '');
-            setActiveCanvas((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    path: res.newPath,
-                    relPath: res.newRelPath,
-                    document: { ...prev.document, title: cleanTitle },
-                  }
-                : null,
-            );
-            setLiveDocument((prev) => (prev ? { ...prev, title: cleanTitle } : null));
-          } else if (current.relPath && current.relPath.startsWith(`${relPath}/`)) {
-            const suffix = current.relPath.slice(relPath.length + 1);
-            const updatedRel = `${res.newRelPath}/${suffix}`;
-            const updatedAbs = `${res.newPath}/${suffix}`;
-            setActiveCanvas((prev) =>
-              prev ? { ...prev, path: updatedAbs, relPath: updatedRel } : null,
-            );
-          }
+        const rel = current?.relPath;
+        const affected = rel && (rel === source || rel.startsWith(source + '/'));
+        const { liveDocument: doc, liveAssets: assets, saveStatus: status } = live.current;
+        // A path change remounts the board. Keep the latest edits and images,
+        // including those still inside the autosave debounce window.
+        if (current && affected && doc && status !== 'saved') {
+          await saveCanvas(current.path, doc, assets);
+        }
+        const res = action === 'rename' ? await renameEntry(source, value) : await moveEntry(source, value);
+        setTree(res.tree);
+        if (action === 'move' && value) expandFolder(value);
+
+        if (current && affected && activeCanvasRef.current === current) {
+          const suffix = rel.slice(source.length);
+          const document = { ...(doc ?? current.document) };
+          if (action === 'rename' && !suffix) document.title = basenameOf(res.newPath).replace(/\.nodal$/i, '');
+          const next = {
+            ...current, document, assets: doc ? assets : current.assets,
+            path: res.newPath + (res.newPath.includes('\\') ? suffix.replaceAll('/', '\\') : suffix),
+            relPath: res.newRelPath + suffix,
+          };
+          activeCanvasRef.current = next;
+          setActiveCanvas(next);
+          setLiveDocument(document);
+          setSaveStatus('saved');
         }
 
-        pushToast({
-          title: `Renamed to ${basenameOf(res.newPath)}`,
-          variant: 'info',
-        });
+        if (action === 'rename') {
+          pushToast({ title: `Renamed to ${basenameOf(res.newPath)}` });
+        } else if (value === ARCHIVE_FOLDER && !isArchived(source)) {
+          pushToast({ title: `Archived ${basenameOf(source)}`, description: 'Find it in the Archive folder.' });
+        } else if (isArchived(source) && !value) {
+          pushToast({ title: `Restored ${basenameOf(source)} to the workspace` });
+        } else {
+          pushToast({ title: `Moved ${basenameOf(source)}`, description: value || 'Workspace' });
+        }
       } catch (err) {
         pushToast({
-          title: 'Rename failed',
+          title: action === 'rename' ? 'Rename failed' : 'Move failed',
           description: err instanceof Error ? err.message : String(err),
           variant: 'error',
         });
       }
-    },
-    [pushToast],
+    }), [enqueueWrite, expandFolder, pushToast]);
+
+  const renameWorkspaceEntry = useCallback(
+    (path: string, name: string) => relocate(path, name, 'rename'), [relocate],
+  );
+  const moveWorkspaceEntry = useCallback(
+    (path: string, folder: string) => relocate(path, folder, 'move'), [relocate],
   );
 
   const deleteWorkspaceEntry = useCallback(
-    async (relPath: string) => {
+    (relPath: string) => enqueueWrite(async () => {
       try {
         const nextTree = await deleteEntry(relPath);
         setTree(nextTree);
         const current = activeCanvasRef.current;
-        if (
-          current &&
-          current.relPath &&
-          (current.relPath === relPath || current.relPath.startsWith(`${relPath}/`))
-        ) {
+        if (current?.relPath === relPath || current?.relPath?.startsWith(relPath + '/')) {
+          activeCanvasRef.current = null;
           setActiveCanvas(null);
           setLiveDocument(null);
           setLiveAssets({});
+          setSaveStatus('saved');
           setView('home');
         }
-        pushToast({
-          title: `Deleted ${basenameOf(relPath)}`,
-          variant: 'info',
-        });
+        pushToast({ title: `Deleted ${basenameOf(relPath)}` });
       } catch (err) {
         pushToast({
           title: 'Delete failed',
@@ -919,76 +936,35 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           variant: 'error',
         });
       }
-    },
-    [pushToast],
-  );
-
-  const moveWorkspaceEntry = useCallback(
-    async (sourceRelPath: string, targetFolderRelPath: string) => {
-      try {
-        const res = await moveEntry(sourceRelPath, targetFolderRelPath);
-        setTree(res.tree);
-        if (targetFolderRelPath) expandFolder(targetFolderRelPath);
-
-        const current = activeCanvasRef.current;
-        if (current) {
-          if (current.path === res.oldPath || current.relPath === sourceRelPath) {
-            setActiveCanvas((prev) =>
-              prev ? { ...prev, path: res.newPath, relPath: res.newRelPath } : null,
-            );
-          } else if (current.relPath && current.relPath.startsWith(`${sourceRelPath}/`)) {
-            const suffix = current.relPath.slice(sourceRelPath.length + 1);
-            setActiveCanvas((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    path: `${res.newPath}/${suffix}`,
-                    relPath: `${res.newRelPath}/${suffix}`,
-                  }
-                : null,
-            );
-          }
-        }
-
-        pushToast({
-          title: `Moved ${basenameOf(sourceRelPath)}`,
-          description: targetFolderRelPath ? `into ${targetFolderRelPath}` : 'to workspace root',
-          variant: 'info',
-        });
-      } catch (err) {
-        pushToast({
-          title: 'Move failed',
-          description: err instanceof Error ? err.message : String(err),
-          variant: 'error',
-        });
-      }
-    },
-    [expandFolder, pushToast],
+    }),
+    [enqueueWrite, pushToast],
   );
 
   const saveActiveCanvas = useCallback(
     async (document: NodalDocument, assets: NodalAssetMap) => {
       const current = activeCanvasRef.current;
       if (!current) return;
-      setSaveStatus('saving');
-      try {
-        await saveCanvas(current.path, document, assets);
-        setLiveDocument(document);
-        setLiveAssets(assets);
-        setSaveStatus('saved');
-        void getWorkspaceTree()
-          .then((nextTree) => setTree(nextTree))
-          .catch(() => {});
-      } catch (err) {
-        setSaveStatus('unsaved');
-        pushToast({
-          title: 'Save failed',
-          description: err instanceof Error ? err.message : String(err),
-          variant: 'error',
-        });
-      }
+      await enqueueWrite(async () => {
+        if (activeCanvasRef.current !== current) return;
+        setSaveStatus('saving');
+        try {
+          await saveCanvas(current.path, document, assets);
+          if (activeCanvasRef.current !== current) return;
+          setSaveStatus('saved');
+          void getWorkspaceTree()
+            .then((nextTree) => { if (activeCanvasRef.current === current) setTree(nextTree); })
+            .catch(() => {});
+        } catch (err) {
+          setSaveStatus('unsaved');
+          pushToast({
+            title: 'Save failed',
+            description: err instanceof Error ? err.message : String(err),
+            variant: 'error',
+          });
+        }
+      });
     },
-    [pushToast],
+    [enqueueWrite, pushToast],
   );
 
   const exportActiveCanvas = useCallback(

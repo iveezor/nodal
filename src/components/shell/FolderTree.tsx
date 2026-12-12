@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   ChevronRight,
@@ -11,6 +11,8 @@ import {
   X,
 } from 'lucide-react';
 import type { AiCanvasLink, WorkspaceNode } from '../../types/nodal';
+import { canMoveInto } from '../../lib/workspacePaths';
+import { WorkspaceMenu, type MenuTarget } from './WorkspaceMenu';
 import { NodalFileIcon } from './NodalLogo';
 
 export interface PendingTreeCreate {
@@ -189,16 +191,31 @@ export function FolderTree({
     return () => window.clearTimeout(timer);
   }, [confirmDeleteRelPath]);
 
-  const canDropInto = (sourceRel: string, targetFolderRel: string): boolean => {
-    if (!sourceRel) return false;
-    if (sourceRel === targetFolderRel) return false;
-    if (targetFolderRel && targetFolderRel.startsWith(`${sourceRel}/`)) return false;
-    const currentParent = sourceRel.includes('/')
-      ? sourceRel.slice(0, sourceRel.lastIndexOf('/'))
-      : '';
-    if (currentParent === targetFolderRel) return false;
-    return true;
+  const [menu, setMenu] = useState<MenuTarget | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
+
+  const openMenu = (event: React.MouseEvent | React.KeyboardEvent, node: WorkspaceNode) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const row = event.currentTarget as HTMLElement;
+    const bounds = row.getBoundingClientRect();
+    const pointer = 'clientX' in event && (event.clientX !== 0 || event.clientY !== 0);
+    setConfirmDeleteRelPath(null);
+    setMenu({
+      node, row, keyboard: !pointer,
+      x: pointer ? event.clientX : bounds.left + 30,
+      y: pointer ? event.clientY : bounds.bottom,
+    });
   };
+
+  const rowMenuProps = (node: WorkspaceNode) => ({
+    'aria-haspopup': 'menu' as const,
+    'data-menu-open': menu?.node.relPath === node.relPath || undefined,
+    onContextMenu: (e: React.MouseEvent) => openMenu(e, node),
+    onKeyDownCapture: (e: React.KeyboardEvent) => {
+      if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) openMenu(e, node);
+    },
+  });
 
   const handleDragStart = (e: React.DragEvent, node: WorkspaceNode) => {
     e.dataTransfer.setData(DRAG_MIME, node.relPath);
@@ -214,7 +231,7 @@ export function FolderTree({
   const handleFolderDragOver = (e: React.DragEvent, targetRelPath: string) => {
     if (!e.dataTransfer.types.includes(DRAG_MIME)) return;
     const src = draggedRelPath;
-    if (src && !canDropInto(src, targetRelPath)) return;
+    if (src && !canMoveInto(src, targetRelPath)) return;
     e.preventDefault();
     e.stopPropagation();
     e.dataTransfer.dropEffect = 'move';
@@ -228,7 +245,7 @@ export function FolderTree({
     const sourceRel = e.dataTransfer.getData(DRAG_MIME) || draggedRelPath;
     setDraggedRelPath(null);
     setDropTargetRelPath(null);
-    if (sourceRel && canDropInto(sourceRel, targetRelPath)) {
+    if (sourceRel && canMoveInto(sourceRel, targetRelPath)) {
       void onMoveEntry(sourceRel, targetRelPath);
     }
   };
@@ -268,6 +285,7 @@ export function FolderTree({
           <div key={node.relPath}>
             <div
               role="treeitem"
+              {...rowMenuProps(node)}
               aria-expanded={isOpen}
               tabIndex={0}
               draggable
@@ -429,6 +447,7 @@ export function FolderTree({
         <div
           key={node.relPath}
           role="treeitem"
+          {...rowMenuProps(node)}
           aria-selected={isActive}
           data-ai-active={isAiActive ? 'true' : undefined}
           tabIndex={0}
@@ -449,7 +468,7 @@ export function FolderTree({
           }}
           onDragStart={(e) => handleDragStart(e, node)}
           onDragEnd={handleDragEnd}
-          title={
+          aria-description={
             aiActivity
               ? `${aiActivity.clientName}: ${aiActivity.statusText || 'Working on canvas'}`
               : pinnedClients.length > 0
@@ -556,6 +575,17 @@ export function FolderTree({
       }}
       onDrop={(e) => handleFolderDrop(e, '')}
     >
+      {menu && (
+        <WorkspaceMenu
+          key={menu.node.relPath}
+          target={menu}
+          entries={entries}
+          onClose={closeMenu}
+          onRename={() => setRenamingRelPath(menu.node.relPath)}
+          onDelete={() => void onDeleteEntry(menu.node.relPath)}
+          onMove={folder => void onMoveEntry(menu.node.relPath, folder)}
+        />
+      )}
       {pendingCreate && pendingCreate.parentRelPath === '' && (
         <InlineNameRow
           depth={0}

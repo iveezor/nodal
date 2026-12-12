@@ -30,6 +30,12 @@ Drag in a screenshot, paste a link or right-click empty space. You can also open
 
 Drag between the small handles on two cards to connect them. Paste an X or ArtStation URL directly onto the canvas to capture the creator or post. Link previews and social imports contact external services. Embedded artwork travels with the file. Linked pages still require their hosts.
 
+## Organize the workspace
+
+Right-click a canvas or folder in the sidebar to rename it, move it to another folder, archive it or delete it. With a row focused, use **Shift + F10** to open the same menu.
+
+**Archive** moves the item into the workspace’s Archive folder and removes its canvases from the default Home list. Right-click an archived item and choose **Restore** to return it to the workspace root, or **Move to** to choose a folder. **Delete** asks for confirmation and permanently removes the item, including everything inside a deleted folder.
+
 ## Move around
 
 Use <kbd>⌘</kbd> for the Ctrl shortcuts on macOS. Press <kbd>?</kbd> in the app for a reminder.

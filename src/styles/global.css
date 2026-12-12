@@ -586,8 +586,8 @@ button.nodal-version-pill:hover,
   flex-shrink: 0;
 }
 
-.nodal-tree-row:hover .nodal-tree-actions,
-.nodal-tree-row:focus-within .nodal-tree-actions {
+.nodal-tree-row:not([data-menu-open]):hover .nodal-tree-actions,
+.nodal-tree-row:not([data-menu-open]):focus-within .nodal-tree-actions {
   display: inline-flex;
 }
 
@@ -1988,4 +1988,57 @@ button.nodal-version-pill:hover,
 
 .nodal-spin {
   animation: nodal-spin 900ms linear infinite;
+}
+
+/* The workspace menu floats outside the sidebar's scrolling and animated layers. */
+.nodal-tree-row[data-menu-open] {
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+}
+
+.nodal-context-menu.nodal-workspace-menu {
+  position: fixed;
+  width: min(226px, calc(100vw - 16px));
+  max-height: min(380px, calc(100vh - 16px));
+  overscroll-behavior: contain;
+  outline: none;
+}
+
+.nodal-workspace-menu .nodal-context-item {
+  flex: none;
+  height: 32px;
+}
+
+.nodal-workspace-menu .nodal-context-item:disabled {
+  color: var(--text-tertiary);
+  background: transparent;
+  opacity: .6;
+  cursor: var(--cursor-default, default);
+}
+
+.nodal-workspace-menu kbd {
+  color: var(--text-tertiary);
+  font: 11px var(--font-mono);
+}
+
+.nodal-workspace-menu p {
+  margin: 4px 8px 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.nodal-workspace-menu strong {
+  color: var(--text-primary);
+}
+
+.nodal-workspace-menu-name {
+  padding: 4px 8px 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-tertiary);
+  font-size: 11.5px;
+  font-weight: 500;
 }

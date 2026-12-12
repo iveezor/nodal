@@ -10,6 +10,7 @@ import {
   Plus,
   Upload,
 } from 'lucide-react';
+import { isArchived } from '../../lib/workspacePaths';
 import { useWorkspace } from '../../state/workspaceStore';
 import type { CanvasTemplateId, WorkspaceNode } from '../../types/nodal';
 import { CanvasCard } from './CanvasCard';
@@ -109,7 +110,7 @@ export function HomeView() {
   const selectedFolder = folders.some((node) => node.name === folder) ? folder : null;
   const recentFiles = useMemo(() => {
     const all = tree?.recentFiles ?? [];
-    if (!selectedFolder) return all;
+    if (!selectedFolder) return all.filter(item => !isArchived(item.relPath));
     return all.filter((item) => {
       const topFolder = item.relPath?.split('/')[0] ?? item.folderLabel.split(' / ')[0];
       return topFolder === selectedFolder;
