@@ -207,10 +207,14 @@ export function getGroupMemberIds(
 export function getNodesInMarquee(
   marqueeWorld: Rect,
   nodes: NodalNode[],
+  measuredHeights?: WeakMap<NodalNode, number>,
 ): string[] {
   const result: string[] = [];
   for (const node of nodes) {
     const rect = getNodeRect(node);
+    if (node.type === 'creator' && node.data.expanded) {
+      rect.height = Math.max(rect.height, measuredHeights?.get(node) ?? 0);
+    }
     if (node.type === 'group') {
       const headerRect: Rect = {
         x: rect.x,

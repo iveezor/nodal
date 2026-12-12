@@ -1,6 +1,6 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cullVisibleNodes, screenToWorld, zoomAtPoint } from '../../../lib/canvasMath';
+import { cullVisibleNodes, getNodesInMarquee, screenToWorld, zoomAtPoint } from '../../../lib/canvasMath';
 import { createNodeByType } from '../../../state/canvasStore';
 import { layerTransform, useCanvasCamera, wheelExponent } from '../useCanvasCamera';
 
@@ -31,6 +31,25 @@ function camera() {
 }
 
 describe('Canvas camera', () => {
+  it('coalesces pan events and commits the last movement on release between frames', () => {
+    const { result, raf, dispatch, step } = camera();
+    act(() => {
+      result.current.panTo({ ...view, x: 105 });
+      result.current.panTo({ ...view, x: 128 });
+    });
+    expect(raf).toHaveBeenCalledTimes(1);
+    step(16);
+    expect(result.current.view.x).toBe(128);
+    expect(dispatch).not.toHaveBeenCalled();
+    const end = { ...view, x: 148 };
+    act(() => {
+      result.current.panTo(end);
+      result.current.cancelCameraAnim();
+    });
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(dispatch).toHaveBeenCalledWith({ type: 'SET_VIEWPORT', viewport: end });
+  });
+
   it('coalesces wheel input, keeps the anchor fixed and commits only after settling', () => {
     const { result, dispatch, raf, step } = camera();
     act(() => {
@@ -97,7 +116,10 @@ describe('Canvas camera', () => {
     const heights = new WeakMap();
     const visible = () => cullVisibleNodes([creator], size, zoomed, 320, undefined, heights);
     expect(visible()).toEqual([creator]);
+    const box = { x: 100, y: 530, width: 30, height: 25 };
+    expect(getNodesInMarquee(box, [creator], heights)).toEqual([]);
     heights.set(creator, 764);
+    expect(getNodesInMarquee(box, [creator], heights)).toEqual([creator.id]);
     expect(visible()).toEqual([creator]);
     zoomed.y = -3000;
     expect(visible()).toEqual([]);

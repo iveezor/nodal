@@ -147,13 +147,11 @@ type ActivePointerSession =
       pointerId: number;
       startClient: Point;
       startViewport: ViewportState;
-      moved: boolean;
     }
   | {
       kind: 'marquee';
       pointerId: number;
       startScreen: Point;
-      currentScreen: Point;
       additive: boolean;
     }
   | {
@@ -297,9 +295,10 @@ export const CanvasWorkspace = forwardRef<
 
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
 
+  const expandedHeights = useRef(new WeakMap<NodalNode, number>());
   const pointerSessionRef = useRef<ActivePointerSession | null>(null);
   const lastMouseClientRef = useRef<Point | null>(null);
-  const { view, base: viewport, transform, animateViewportTo, cancelCameraAnim, zoomBy } =
+  const { view, base: viewport, transform, animateViewportTo, cancelCameraAnim, zoomBy, panTo } =
     useCanvasCamera(state.document.viewport, containerSize, dispatch);
   stateRef.current = view === state.document.viewport ? state :
     { ...state, document: { ...state.document, viewport: view } };
@@ -757,6 +756,21 @@ export const CanvasWorkspace = forwardRef<
     ],
   );
 
+  const finishCanvasGesture = useCallback(() => {
+    const session = pointerSessionRef.current;
+    if (session?.kind !== 'marquee' && session?.kind !== 'pan') return false;
+    pointerSessionRef.current = null;
+    if (session.kind === 'pan') {
+      cancelCameraAnim();
+      setIsPanning(false);
+    } else {
+      setMarqueeScreen(null);
+    }
+    const root = containerRef.current;
+    if (root?.hasPointerCapture?.(session.pointerId)) root.releasePointerCapture(session.pointerId);
+    return true;
+  }, [cancelCameraAnim]);
+
   // Window-level pointer listeners for crisp tracking at any zoom without hijacking dblclick
   useEffect(() => {
     const handleWindowPointerMove = (e: PointerEvent) => {
@@ -771,24 +785,18 @@ export const CanvasWorkspace = forwardRef<
       if (session.kind === 'pan') {
         const dx = e.clientX - session.startClient.x;
         const dy = e.clientY - session.startClient.y;
-        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
-          session.moved = true;
-        }
-        dispatch({
-          type: 'SET_VIEWPORT',
-          viewport: {
-            x: session.startViewport.x + dx,
-            y: session.startViewport.y + dy,
-            zoom: session.startViewport.zoom,
-          },
+        panTo({
+          x: session.startViewport.x + dx,
+          y: session.startViewport.y + dy,
+          zoom: session.startViewport.zoom,
         });
         return;
       }
 
       const screenPt = getLocalScreenPoint(e.clientX, e.clientY);
       if (session.kind === 'marquee') {
-        session.currentScreen = screenPt;
-        setMarqueeScreen(normalizeRect(session.startScreen, screenPt));
+        const box = normalizeRect(session.startScreen, screenPt);
+        setMarqueeScreen(box.width > 3 || box.height > 3 ? box : null);
         return;
       }
 
@@ -914,20 +922,17 @@ export const CanvasWorkspace = forwardRef<
     const handleWindowPointerUp = (e: PointerEvent) => {
       const session = pointerSessionRef.current;
       if (!session || session.pointerId !== e.pointerId) return;
-      pointerSessionRef.current = null;
-
       if (session.kind === 'pan') {
-        setIsPanning(false);
-        if (!session.moved && e.button === 0) {
-          dispatch({ type: 'CLEAR_SELECTION' });
-        }
+        if (e.type === 'pointerup') handleWindowPointerMove(e);
+        finishCanvasGesture();
         return;
       }
 
       if (session.kind === 'marquee') {
-        const rectScreen = normalizeRect(session.startScreen, session.currentScreen);
-        setMarqueeScreen(null);
-        if (rectScreen.width > 4 || rectScreen.height > 4) {
+        finishCanvasGesture();
+        if (e.type === 'pointercancel') return;
+        const rectScreen = normalizeRect(session.startScreen, getLocalScreenPoint(e.clientX, e.clientY));
+        if (rectScreen.width > 3 || rectScreen.height > 3) {
           const vp = stateRef.current.document.viewport;
           const topLeft = screenToWorld({ x: rectScreen.x, y: rectScreen.y }, vp);
           const bottomRight = screenToWorld(
@@ -941,16 +946,20 @@ export const CanvasWorkspace = forwardRef<
           const matchedIds = getNodesInMarquee(
             worldMarquee,
             stateRef.current.document.nodes,
+            expandedHeights.current,
           );
           dispatch({
             type: 'SELECT_NODES',
             ids: matchedIds,
             mode: session.additive ? 'add' : 'replace',
           });
+        } else if (!session.additive) {
+          dispatch({ type: 'CLEAR_SELECTION' });
         }
         return;
       }
 
+      pointerSessionRef.current = null;
       if (session.kind === 'drag-nodes') {
         setDraggingNodeIds(new Set());
         setAlignmentGuides([]);
@@ -972,15 +981,21 @@ export const CanvasWorkspace = forwardRef<
       }
     };
 
+    const onBlur = () => {
+      setSpacePressed(false);
+      finishCanvasGesture();
+    };
+    window.addEventListener('blur', onBlur);
     window.addEventListener('pointermove', handleWindowPointerMove);
     window.addEventListener('pointerup', handleWindowPointerUp);
     window.addEventListener('pointercancel', handleWindowPointerUp);
     return () => {
+      window.removeEventListener('blur', onBlur);
       window.removeEventListener('pointermove', handleWindowPointerMove);
       window.removeEventListener('pointerup', handleWindowPointerUp);
       window.removeEventListener('pointercancel', handleWindowPointerUp);
     };
-  }, [getLocalScreenPoint]);
+  }, [getLocalScreenPoint, finishCanvasGesture, panTo]);
 
   // Smooth Wheel / Pinch Zoom toward cursor
   useEffect(() => {
@@ -1039,6 +1054,7 @@ export const CanvasWorkspace = forwardRef<
       }
 
       if (e.key === 'Escape') {
+        if (finishCanvasGesture()) return;
         choreographerRef.current?.stop();
         setContextMenu(null);
         setDraftEdge(null);
@@ -1218,6 +1234,7 @@ export const CanvasWorkspace = forwardRef<
   }, [
     saveNow,
     fitToView,
+    finishCanvasGesture,
     getLocalScreenPoint,
     zoomStep,
     resetZoom,
@@ -1226,40 +1243,40 @@ export const CanvasWorkspace = forwardRef<
     importUrlAtPosition,
   ]);
 
-  const handleCanvasPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handleCanvasPointerDownCapture = (e: React.PointerEvent<HTMLDivElement>) => {
+    cancelCameraAnim();
+    if (pointerSessionRef.current) return;
+    const empty = e.target === e.currentTarget;
+    const overBoard = empty || (e.target instanceof Element && e.target.closest('.nodal-world-layer'));
+    if (!overBoard) return;
+
+    // Capture before card and edge handlers so middle-drag works over content.
+    // A trackpad or touch screen can still pan without a middle mouse button.
+    const pan = e.button === 1 ||
+      (e.button === 0 && (spacePressed || (empty && e.pointerType === 'touch')));
+    if (!pan && !(empty && e.button === 0)) return;
+    e.preventDefault();
+    e.stopPropagation();
     blurActiveEditable();
     setContextMenu(null);
-    cancelCameraAnim();
-
-    const screenPt = getLocalScreenPoint(e.clientX, e.clientY);
-    lastMouseClientRef.current = { x: e.clientX, y: e.clientY };
-
-    const isMiddle = e.button === 1;
-    const isLeft = e.button === 0;
-
-    if (isMiddle || (isLeft && (spacePressed || !e.shiftKey))) {
-      e.preventDefault();
+    const client = { x: e.clientX, y: e.clientY };
+    lastMouseClientRef.current = client;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    if (pan) {
       setIsPanning(true);
       pointerSessionRef.current = {
         kind: 'pan',
         pointerId: e.pointerId,
-        startClient: { x: e.clientX, y: e.clientY },
-        startViewport: { ...stateRef.current.document.viewport },
-        moved: false,
+        startClient: client,
+        startViewport: stateRef.current.document.viewport,
       };
-      return;
-    }
-
-    if (isLeft && e.shiftKey) {
-      e.preventDefault();
+    } else {
       pointerSessionRef.current = {
         kind: 'marquee',
         pointerId: e.pointerId,
-        startScreen: screenPt,
-        currentScreen: screenPt,
-        additive: true,
+        startScreen: getLocalScreenPoint(client.x, client.y),
+        additive: e.shiftKey,
       };
-      setMarqueeScreen({ x: screenPt.x, y: screenPt.y, width: 0, height: 0 });
     }
   };
 
@@ -1276,18 +1293,6 @@ export const CanvasWorkspace = forwardRef<
   const handleStartNodeDrag = useCallback(
     (nodeId: string, e: React.PointerEvent) => {
       blurActiveEditable();
-
-      if (spacePressed) {
-        setIsPanning(true);
-        pointerSessionRef.current = {
-          kind: 'pan',
-          pointerId: e.pointerId,
-          startClient: { x: e.clientX, y: e.clientY },
-          startViewport: { ...stateRef.current.document.viewport },
-          moved: false,
-        };
-        return;
-      }
 
       setContextMenu(null);
       cancelCameraAnim();
@@ -1362,7 +1367,7 @@ export const CanvasWorkspace = forwardRef<
         historyPushed: false,
       };
     },
-    [spacePressed, cancelCameraAnim, getLocalScreenPoint],
+    [cancelCameraAnim, getLocalScreenPoint],
   );
 
   const handleStartNodeResize = useCallback(
@@ -1571,7 +1576,6 @@ export const CanvasWorkspace = forwardRef<
   }, [aiVisual.cursor, view]);
 
   const { grid } = state.document;
-  const expandedHeights = useRef(new WeakMap<NodalNode, number>());
 
   // Viewport culling with generous 320px screen buffer -> fast native-DPI rendering even on huge boards!
   const visibleNodes = useMemo(
@@ -1812,14 +1816,17 @@ export const CanvasWorkspace = forwardRef<
       className={rootClassName}
       data-theme={theme}
       data-testid="nodal-canvas-workspace"
-      data-cursor={isPanning || spacePressed ? 'grabbing' : 'grab'}
+      data-cursor={isPanning || spacePressed ? 'grabbing' : 'default'}
       data-ai-active={isAiLiveOnThisCanvas ? 'true' : undefined}
       data-viewport-x={view.x.toFixed(1)}
       data-viewport-y={view.y.toFixed(1)}
       data-viewport-zoom={view.zoom.toFixed(3)}
       tabIndex={0}
-      onPointerDownCapture={cancelCameraAnim}
-      onPointerDown={handleCanvasPointerDown}
+      onPointerDownCapture={handleCanvasPointerDownCapture}
+      onLostPointerCapture={e => {
+        if (e.pointerId === pointerSessionRef.current?.pointerId) finishCanvasGesture();
+      }}
+      onAuxClick={e => { if (e.button === 1) e.preventDefault(); }}
       onContextMenu={handleCanvasContextMenu}
       onDragOver={handleCanvasDragOver}
       onDragLeave={handleCanvasDragLeave}
@@ -1942,7 +1949,7 @@ export const CanvasWorkspace = forwardRef<
         </div>
       )}
 
-      {/* Shift+Left-Drag Selection Marquee */}
+      {/* Canvas selection rectangle */}
       {marqueeScreen && (
         <div
           className="nodal-marquee-box"

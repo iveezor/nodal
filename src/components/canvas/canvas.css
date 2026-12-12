@@ -12,7 +12,7 @@
   user-select: none;
   touch-action: none;
   outline: none;
-  cursor: var(--cursor-grab, grab);
+  cursor: var(--cursor-default, default);
   transition: background-color var(--dur-base) var(--ease-standard);
 }
 
@@ -21,7 +21,7 @@
 }
 
 .nodal-canvas-root.is-marquee {
-  cursor: var(--cursor-grab, crosshair);
+  cursor: var(--cursor-default, crosshair);
 }
 
 .nodal-canvas-root.is-connecting {
@@ -327,7 +327,6 @@
   font-size: 12.5px;
   font-weight: 600;
   outline: none;
-  user-select: text;
   cursor: var(--cursor-text, text);
 }
 
@@ -581,7 +580,6 @@
   font-family: var(--font-sans);
   font-size: 11.5px;
   outline: none;
-  user-select: text;
 }
 
 .nodal-group-count-pill {
@@ -610,7 +608,6 @@
   line-height: 1.55;
   color: var(--text-secondary);
   cursor: var(--cursor-text, text);
-  user-select: text;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -681,7 +678,6 @@
   line-height: 1.52;
   padding: 7px 9px;
   outline: none;
-  user-select: text;
   cursor: var(--cursor-text, text);
 }
 
@@ -737,7 +733,6 @@
   font-family: var(--font-mono);
   font-size: 10.5px;
   outline: none;
-  user-select: text;
 }
 
 .nodal-tag-input:focus {
@@ -871,7 +866,6 @@
   padding: 2px 4px;
   margin-left: -4px;
   outline: none;
-  user-select: text;
 }
 
 .nodal-image-caption-input:hover {
@@ -915,7 +909,6 @@
   font-family: var(--font-mono);
   font-size: 11px;
   outline: none;
-  user-select: text;
 }
 
 .nodal-link-url-input:focus {
@@ -1058,7 +1051,6 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  user-select: text;
 }
 
 .nodal-link-thumb {
@@ -1080,7 +1072,6 @@
   font-size: 11.5px;
   padding: 5px 8px;
   outline: none;
-  user-select: text;
 }
 
 .nodal-link-note-input:focus {
@@ -1200,7 +1191,6 @@
   padding: 2px 3px;
   border-radius: var(--radius-xs);
   outline: none;
-  user-select: text;
 }
 
 .nodal-checklist-item-input:focus {
@@ -1257,7 +1247,6 @@
   font-family: var(--font-sans);
   font-size: 11.5px;
   outline: none;
-  user-select: text;
 }
 
 .nodal-checklist-add-input::placeholder {
@@ -1324,7 +1313,6 @@
   color: transparent;
   caret-color: var(--accent);
   resize: none;
-  user-select: text;
   cursor: var(--cursor-text, text);
 }
 
@@ -1459,7 +1447,6 @@
   font-size: 11px;
   outline: none;
   min-width: 0;
-  user-select: text;
 }
 
 .nodal-swatch-text-input.is-hex {
@@ -1564,7 +1551,6 @@
   font-family: var(--font-mono);
   font-size: 10.5px;
   outline: none;
-  user-select: text;
 }
 
 .nodal-edge-label-input:focus {
@@ -1625,7 +1611,6 @@
   font-family: var(--font-sans);
   font-size: 12px;
   outline: none;
-  user-select: text;
 }
 
 .nodal-context-search-input::placeholder {
@@ -2010,7 +1995,6 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  user-select: text;
 }
 
 /* 4-Thumb Concise Attachment Mosaic */
@@ -2162,7 +2146,6 @@
   font-size: 11.5px;
   line-height: 1.45;
   outline: none;
-  user-select: text;
 }
 
 .nodal-creator-ai-notes:focus {
@@ -2174,7 +2157,6 @@
   font-size: 11.5px;
   line-height: 1.45;
   color: var(--text-tertiary);
-  user-select: text;
 }
 
 .nodal-creator-posts-list {
@@ -2266,7 +2248,6 @@
   font-family: var(--font-mono);
   font-size: 10.5px;
   outline: none;
-  user-select: text;
 }
 
 .nodal-creator-quick-input:focus {
@@ -2344,7 +2325,6 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   cursor: var(--cursor-text, text);
-  user-select: text;
   flex-shrink: 0;
 }
 
@@ -2361,7 +2341,6 @@
   font-size: 12px;
   line-height: 1.48;
   outline: none;
-  user-select: text;
 }
 
 /* Post Attachment Gallery */
@@ -2907,7 +2886,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  user-select: text;
 }
 
 .nodal-connect-divider {

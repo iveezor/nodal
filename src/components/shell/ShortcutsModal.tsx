@@ -6,8 +6,8 @@ const SHORTCUT_GROUPS = [
   {
     title: 'Canvas Navigation',
     items: [
-      { label: 'Pan infinite canvas', keys: ['Left-Drag'] },
-      { label: 'Alt pan', keys: ['Space', 'Drag'] },
+      { label: 'Pan canvas', keys: ['Middle-Drag'] },
+      { label: 'Pan without a middle button', keys: ['Space', 'Left-Drag'] },
       { label: 'Zoom toward cursor', keys: ['Scroll'] },
       { label: 'Fit all nodes to view', keys: ['F'] },
       { label: 'Reset zoom to 100%', keys: ['Ctrl', '0'] },
@@ -18,7 +18,8 @@ const SHORTCUT_GROUPS = [
     items: [
       { label: 'Open Add Node menu', keys: ['Right-Click'] },
       { label: 'Add Node at cursor', keys: ['Shift', 'A'] },
-      { label: 'Multi-select marquee', keys: ['Shift', 'Drag'] },
+      { label: 'Box select on empty space', keys: ['Left-Drag'] },
+      { label: 'Add to selection', keys: ['Shift', 'Left-Drag'] },
       { label: 'Smart paste (Image / URL)', keys: ['Ctrl', 'V'] },
       { label: 'Duplicate selected', keys: ['Ctrl', 'D'] },
       { label: 'Delete selected', keys: ['Del'] },

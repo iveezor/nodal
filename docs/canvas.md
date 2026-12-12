@@ -36,10 +36,10 @@ Use <kbd>⌘</kbd> for the Ctrl shortcuts on macOS. Press <kbd>?</kbd> in the ap
 
 | Action | Shortcut |
 | --- | --- |
-| Pan | Drag empty space or hold `Space` and drag |
+| Pan | Drag with the middle mouse button, or hold `Space` and left-drag |
 | Zoom toward the pointer | Scroll |
 | Fit everything / reset zoom | `F` / `Ctrl 0` |
-| Select several cards | `Shift` and drag on empty space |
+| Select several cards | Left-drag on empty space. Hold `Shift` to add to the selection. Press `Esc` to cancel |
 | Duplicate / delete selection | `Ctrl D` / `Delete` |
 | Undo / redo | `Ctrl Z` / `Ctrl Shift Z` |
 | Show or hide the sidebar | `Ctrl B` |

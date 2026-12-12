@@ -10,6 +10,19 @@
   box-sizing: border-box;
 }
 
+/* Native text selection belongs to fields, including inline canvas editors. */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input:not([type]), input:is([type="text"], [type="search"], [type="email"],
+  [type="url"], [type="password"], [type="tel"], [type="number"]),
+textarea, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 html,
 body,
 #root {
