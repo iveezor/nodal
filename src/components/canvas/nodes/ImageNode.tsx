@@ -1,3 +1,4 @@
+import { useLive } from '../../../live/LiveSession';
 import React, { useEffect, useRef, useState } from 'react';
 import { Image as ImageIcon, Maximize2, Upload } from 'lucide-react';
 import type {
@@ -94,6 +95,7 @@ export const ImageNode: React.FC<ImageNodeProps> = ({
   onOpenLightbox,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const live = !!useLive()?.room;
   const [captionDraft, setCaptionDraft] = useState(node.data.caption);
   const [dropActive, setDropActive] = useState(false);
 
@@ -133,7 +135,7 @@ export const ImageNode: React.FC<ImageNodeProps> = ({
   };
 
   const commitCaption = () => {
-    if (captionDraft !== node.data.caption) {
+    if (!live && captionDraft !== node.data.caption) {
       onUpdateData(node.id, { caption: captionDraft }, true);
     }
   };
@@ -255,11 +257,13 @@ export const ImageNode: React.FC<ImageNodeProps> = ({
       <div className="nodal-image-footer">
         <input
           className="nodal-image-caption-input"
-          value={captionDraft}
+          value={live ? node.data.caption : captionDraft}
           placeholder="Add caption..."
           disabled={node.locked}
           aria-label="Image caption"
-          onChange={(e) => setCaptionDraft(e.target.value)}
+          onChange={(e) => live
+            ? onUpdateData(node.id, { caption: e.target.value }, false)
+            : setCaptionDraft(e.target.value)}
           onBlur={commitCaption}
           onKeyDown={(e) => {
             e.stopPropagation();

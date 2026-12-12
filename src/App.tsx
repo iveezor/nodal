@@ -1,3 +1,6 @@
+import { LiveProvider, useLive, useGuestView } from './live/LiveSession';
+import { GuestCanvas } from './live/GuestCanvas';
+import type { Room } from './live/room';
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { isTauriRuntime } from './lib/ipc';
@@ -33,6 +36,8 @@ function NodalRoot({ canvasRef }: { canvasRef: RefObject<CanvasWorkspaceHandle |
     setAiSessionActivity,
   } = useWorkspace();
 
+  const room = useLive()?.room;
+  const guestView = useGuestView(room);
 
   const isAiWorking =
     Boolean(aiActiveSession?.active) || Object.keys(activeAiCanvasPaths).length > 0;
@@ -41,14 +46,15 @@ function NodalRoot({ canvasRef }: { canvasRef: RefObject<CanvasWorkspaceHandle |
   // smart Creator/Post/Link importer directly post-commit once CanvasWorkspace
   // has mounted (no RAF cleanup cancellation race when clearing pendingImportUrl).
   useEffect(() => {
-    if (view !== 'canvas' || !activeCanvas || !pendingImportUrl) return;
+    if (guestView || view !== 'canvas' || !activeCanvas || !pendingImportUrl) return;
     const handle = canvasRef.current;
     if (!handle) return;
     const urlToImport = consumePendingImportUrl();
     if (!urlToImport) return;
     void handle.importUrlAtCenter(urlToImport);
-  }, [activeCanvas, consumePendingImportUrl, pendingImportUrl, view]);
+  }, [activeCanvas, consumePendingImportUrl, pendingImportUrl, view, guestView]);
 
+  if (guestView && room) return <GuestCanvas room={room} canvasRef={canvasRef} />;
   return (
     <>
       <CustomCursor theme={theme} aiActive={isAiWorking} />
@@ -61,6 +67,7 @@ function NodalRoot({ canvasRef }: { canvasRef: RefObject<CanvasWorkspaceHandle |
             <CanvasWorkspace
               ref={canvasRef}
               canvas={activeCanvas}
+              room={room?.host?.path === activeCanvas.path ? room : undefined}
               theme={theme}
               onSave={saveActiveCanvas}
               onDocumentChange={setLiveSnapshot}
@@ -92,13 +99,21 @@ function NodalRoot({ canvasRef }: { canvasRef: RefObject<CanvasWorkspaceHandle |
 
 export function App() {
   const canvasRef = useRef<CanvasWorkspaceHandle | null>(null);
+  const roomRef = useRef<Room | undefined>(undefined);
   const beforeLeave = useCallback(() => canvasRef.current?.saveIfDirty(), []);
 
   useEffect(() => {
     if (!isTauriRuntime()) return;
     const unlisten = getCurrentWindow().onCloseRequested(async (event) => {
       try {
-        if ((await beforeLeave()) === false) event.preventDefault();
+        if ((await beforeLeave()) === false) return event.preventDefault();
+        const room = roomRef.current;
+        if (room?.guestCanvas && room.get().waitingForAck) {
+          event.preventDefault();
+          window.dispatchEvent(new Event('nodal:confirm-leave'));
+          return;
+        }
+        await room?.close();
       } catch {
         event.preventDefault();
       }
@@ -116,7 +131,9 @@ export function App() {
 
   return (
     <WorkspaceProvider beforeLeave={beforeLeave}>
-      <NodalRoot canvasRef={canvasRef} />
+      <LiveProvider canvasRef={canvasRef} roomRef={roomRef}>
+        <NodalRoot canvasRef={canvasRef} />
+      </LiveProvider>
     </WorkspaceProvider>
   );
 }

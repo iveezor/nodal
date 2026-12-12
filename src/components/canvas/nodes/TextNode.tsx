@@ -1,3 +1,4 @@
+import { useLive } from '../../../live/LiveSession';
 import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import type {
@@ -111,6 +112,7 @@ export const TextNode: React.FC<TextNodeProps> = ({
   onContextMenu,
   onUpdateData,
 }) => {
+  const live = !!useLive()?.room;
   const [editingBody, setEditingBody] = useState(false);
   const [draftBody, setDraftBody] = useState(node.data.body);
   const [tagDraft, setTagDraft] = useState('');
@@ -132,7 +134,7 @@ export const TextNode: React.FC<TextNodeProps> = ({
 
   const commitBody = () => {
     setEditingBody(false);
-    if (draftBody !== node.data.body) {
+    if (!live && draftBody !== node.data.body) {
       onUpdateData(node.id, { body: draftBody }, true);
     }
   };
@@ -173,9 +175,9 @@ export const TextNode: React.FC<TextNodeProps> = ({
         <textarea
           ref={textareaRef}
           className="nodal-text-editor"
-          value={draftBody}
+          value={live ? node.data.body : draftBody}
           placeholder="Write markdown notes (# Heading, **bold**, *italic*, - bullets, `code`)..."
-          onChange={(e) => setDraftBody(e.target.value)}
+          onChange={(e) => live ? onUpdateData(node.id, { body: e.target.value }, false) : setDraftBody(e.target.value)}
           onBlur={commitBody}
           onKeyDown={(e) => {
             e.stopPropagation();

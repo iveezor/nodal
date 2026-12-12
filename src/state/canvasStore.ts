@@ -53,6 +53,7 @@ export interface CanvasState {
 }
 
 export type CanvasAction =
+  | { type: 'SYNC_SCENE'; scene: Pick<HistoryEntry, 'nodes'|'edges'|'assets'> }
   | { type: 'LOAD_CANVAS'; canvas: LoadedCanvas }
   | { type: 'MARK_SAVED'; updatedAt?: string }
   | { type: 'SET_VIEWPORT'; viewport: ViewportState }
@@ -397,6 +398,20 @@ export function canvasReducer(
   switch (action.type) {
     case 'LOAD_CANVAS':
       return createInitialCanvasState(action.canvas);
+
+    case 'SYNC_SCENE': {
+      const {nodes,edges,assets} = action.scene;
+      const ids = new Set(nodes.map(n=>n.id));
+      return {
+        ...state,
+        document: {...state.document,nodes,edges,updatedAt:nowIso()},
+        assets, revision:state.revision+1, isDirty:true,
+        // Private snapshot history must never roll back somebody else's edits.
+        past:[], future:[],
+        selectedNodeIds:state.selectedNodeIds.filter(id=>ids.has(id)),
+        selectedEdgeId:edges.some(e=>e.id===state.selectedEdgeId)?state.selectedEdgeId:null,
+      };
+    }
 
     case 'MARK_SAVED':
       return {

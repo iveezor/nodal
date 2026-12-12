@@ -1,6 +1,7 @@
 #[cfg(target_os = "linux")]
 mod desktop_drop;
 pub mod link_preview;
+mod live;
 pub mod mcp_clients;
 pub mod mcp_server;
 pub mod nodal_format;
@@ -20,6 +21,7 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State};
+use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use url::Url;
@@ -379,6 +381,17 @@ fn mcp_get_active_canvas_links() -> Vec<AiCanvasLink> {
 }
 
 #[tauri::command]
+fn startup_invite(app: AppHandle) -> Option<String> {
+    app.deep_link()
+        .get_current()
+        .ok()
+        .flatten()?
+        .into_iter()
+        .find(|url| url.scheme() == "nodal" && url.host_str() == Some("join"))
+        .map(|url| url.to_string())
+}
+
+#[tauri::command]
 fn get_startup_open_file(state: State<'_, AppState>) -> Option<String> {
     state.take_pending_open_file()
 }
@@ -439,6 +452,8 @@ pub fn run() {
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            #[cfg(any(target_os = "windows", target_os = "linux"))]
+            app.deep_link().handle_cli_arguments(args.iter());
             if let Some(nodal_path) = extract_nodal_path_from_args(args.iter().skip(1)) {
                 let _ = app.emit(OPEN_FILE_EVENT, nodal_path);
             }
@@ -460,7 +475,9 @@ pub fn run() {
     };
 
     let app = builder
+        .plugin(tauri_plugin_deep_link::init())
         .manage(app_state)
+        .manage(live::Live::default())
         .setup(|app| {
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
@@ -477,6 +494,9 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            live::live_start,
+            live::live_send,
+            live::live_stop,
             get_workspace_tree,
             set_workspace_root,
             create_folder,
@@ -503,6 +523,7 @@ pub fn run() {
             mcp_get_manual_config,
             mcp_pin_canvas_for_client,
             mcp_get_active_canvas_links,
+            startup_invite,
             get_startup_open_file,
             open_external_url,
             open_nodal_file_dialog,

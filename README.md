@@ -36,6 +36,12 @@ In the film, Codex reads the canvas through Nodal and works on the game through 
 
 [Watch the film with sound ↗](https://github.com/iveezor/nodal/raw/refs/heads/main/docs/media/nodal.mp4) &nbsp; 48 seconds · 1080p60 · MP4 &nbsp; / &nbsp; [Follow the workflow](docs/mcp.md)
 
+## Work together
+
+Pick a local display name and cursor color the first time you start Nodal. Open a canvas, choose **Share → Create invite link**, and send the link privately to one editor. They can open it in Nodal or paste it into **Home → Join**. See each other’s cursors, edit the same cards and move around independently. The host saves the file on their device.
+
+Keep the canvas open while sharing. **Stop sharing** expires the link. [Learn how to join, reconnect or export a copy](docs/live.md).
+
 ## Run Nodal
 
 [Download the latest desktop release](https://github.com/iveezor/nodal/releases/latest) for Windows, macOS or Linux. Already have a copy without an **Updates** tab? Install the new version once. After that, Nodal checks at launch and hourly. Choose **Settings → Updates** to check manually, turn off automatic checks or get a newer installer. Save your work and close Nodal before installing.

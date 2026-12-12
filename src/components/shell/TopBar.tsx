@@ -1,3 +1,4 @@
+import { LiveControls } from '../../live/LiveSession';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Download,
@@ -249,6 +250,7 @@ export function TopBar({
 
       {/* Right: Contextual controls + Theme + Shortcuts + Frameless Window Controls */}
       <div className="nodal-topbar-right" data-tauri-drag-region>
+        <LiveControls/>
         {view === 'canvas' && activeCanvas && (
           <>
             <button

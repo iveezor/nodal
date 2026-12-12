@@ -54,6 +54,9 @@
       }
     }
   },
+  "plugins": {
+    "deep-link": { "desktop": { "schemes": ["nodal"] } }
+  },
   "bundle": {
     "active": true,
     "targets": "all",

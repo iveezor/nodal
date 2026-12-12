@@ -26,7 +26,7 @@ export default defineConfig({
   build: {
     // Keep the shared UI runtime cacheable across changes to the app.
     rollupOptions: {
-      output: { manualChunks: { react: ['react', 'react-dom/client'] } },
+      output: { manualChunks: { react: ['react', 'react-dom/client'], collaboration: ['yjs', 'zod'] } },
     },
     target:
       process.env.TAURI_ENV_PLATFORM === 'windows' ? 'chrome105' : 'safari14',

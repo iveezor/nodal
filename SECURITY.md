@@ -26,6 +26,7 @@ New builds use [ad hoc signatures](https://v2.tauri.app/distribute/sign/macos/#a
 
 ## What can leave your device
 
+- **Local profiles and live sessions** use a device-local nickname and color. Starting or joining a session connects to [iroh’s public relays](https://docs.iroh.computer/deployment/security-privacy). Relays can see connection metadata and peers may see each other’s IP addresses. The other editor receives your display name, color, cursor and the shared board, including images and edits. Treat the invite as a private edit key. Anyone with it can join an open slot until the host stops sharing. Profiles do not verify identity. Invite trusted people only. [Review what is shared](docs/live.md#what-travels-over-the-network).
 - **Workspace files** live in your chosen folder. A shared `.nodal` file can include notes, links, code, and full embedded images. Review it before sharing. Keep a backup of important work.
 - **Link previews and social imports** contact external sites. Opening a canvas may load remote images, icons or videos. Only open files from sources you trust.
 - **AI clients** can read workspace boards and embedded images by default once connected. Pins are shared between clients. An external canvas must be explicitly pinned. Disable unwanted permissions in **Settings → MCP Servers** and use a dedicated workspace for private projects. Clients may send results to their model providers. [Review the MCP controls](docs/mcp.md#choose-what-the-client-can-do).

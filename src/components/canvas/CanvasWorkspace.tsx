@@ -1,3 +1,5 @@
+import type { Room } from '../../live/room';
+import { PeerCursor } from '../../live/GuestCanvas';
 import { flushSync } from 'react-dom';
 import React, {
   forwardRef,
@@ -54,6 +56,7 @@ import {
   type Size,
 } from '../../lib/canvasMath';
 import {
+  type CanvasAction,
   canvasReducer,
   captureHistoryEntry,
   createInitialCanvasState,
@@ -125,6 +128,7 @@ export interface CanvasWorkspaceHandle {
 }
 
 export interface CanvasWorkspaceProps {
+  room?: Room;
   canvas: LoadedCanvas;
   theme: 'light' | 'dark';
   onSave: (
@@ -232,6 +236,7 @@ export const CanvasWorkspace = forwardRef<
 >(function CanvasWorkspace(
   {
     canvas,
+    room,
     theme,
     onSave,
     onDocumentChange,
@@ -247,11 +252,38 @@ export const CanvasWorkspace = forwardRef<
   },
   ref,
 ) {
-  const [state, dispatch] = useReducer(
+  const [state, localDispatch] = useReducer(
     canvasReducer,
     canvas,
     createInitialCanvasState,
   );
+
+  const liveRef = useRef(room);
+  liveRef.current = room;
+  const dispatch = useCallback((action: CanvasAction) => {
+    if (liveRef.current && action.type === 'UNDO') return liveRef.current.board.undo();
+    if (liveRef.current && action.type === 'REDO') return liveRef.current.board.redo();
+    localDispatch(action);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!room) return;
+    room.board.onChange = (scene) => flushSync(() => localDispatch({ type: 'SYNC_SCENE', scene }));
+    const hideCursor = () => room.cursor(null);
+    window.addEventListener('blur', hideCursor);
+    return () => {
+      window.removeEventListener('blur', hideCursor);
+      room.board.onChange = undefined;
+    };
+  }, [room]);
+
+  useLayoutEffect(() => {
+    room?.board.write({
+      nodes: state.document.nodes,
+      edges: state.document.edges,
+      assets: state.assets,
+    });
+  }, [room, state.document.nodes, state.document.edges, state.assets]);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef(state);
@@ -309,6 +341,7 @@ export const CanvasWorkspace = forwardRef<
 
   // Initialize Live AI Choreographer & subscribe to Rust/Browser `nodal://ai-event`
   useEffect(() => {
+    if (liveRef.current?.guestCanvas) return;
     const controller = createAiChoreographer({
       getState: () => stateRef.current,
       dispatch,
@@ -1841,6 +1874,10 @@ export const CanvasWorkspace = forwardRef<
       data-viewport-y={view.y.toFixed(1)}
       data-viewport-zoom={view.zoom.toFixed(3)}
       tabIndex={0}
+      onPointerMoveCapture={room ? e => room.cursor(screenToWorld(
+        getLocalScreenPoint(e.clientX,e.clientY),stateRef.current.document.viewport,
+      )) : undefined}
+      onPointerLeave={room ? ()=>room.cursor(null) : undefined}
       onPointerDownCapture={handleCanvasPointerDownCapture}
       onLostPointerCapture={e => {
         if (e.pointerId === pointerSessionRef.current?.pointerId) finishCanvasGesture();
@@ -1939,7 +1976,8 @@ export const CanvasWorkspace = forwardRef<
       )}
 
       {/* Top-Right Per-Canvas "Connect Canvas" Dropdown (directly beneath TopBar window controls) */}
-      <ConnectCanvasMenu
+      {room && <PeerCursor room={room} view={view}/>}
+      {!room?.guestCanvas && <ConnectCanvasMenu
         canvasPath={canvas.path}
         canvasRelPath={canvas.relPath}
         mcpClients={mcpClients}
@@ -1952,7 +1990,7 @@ export const CanvasWorkspace = forwardRef<
         onWatchAiArrange={handleWatchAiArrange}
         onStopAi={handleStopAi}
         onNotify={onNotify}
-      />
+      />}
 
       {/* Empty Canvas Welcome Hint */}
       {state.document.nodes.length === 0 && (
@@ -2035,8 +2073,8 @@ export const CanvasWorkspace = forwardRef<
         zoom={view.zoom}
         gridVisible={grid.visible}
         snapEnabled={grid.snap}
-        canUndo={state.past.length > 0}
-        canRedo={state.future.length > 0}
+        canUndo={room ? room.board.canUndo() : state.past.length > 0}
+        canRedo={room ? room.board.canRedo() : state.future.length > 0}
         onOpenAddMenu={() => {
           setContextMenu((prev) => {
             if (prev?.kind === 'add') return null;
