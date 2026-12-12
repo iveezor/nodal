@@ -1,0 +1,256 @@
+/* =============================================================================
+   NODAL DESIGN TOKENS — Google AI Studio Aesthetic (Light & Dark)
+   Canonical source: nodal-design-system.md + V2 Addendum (#31)
+   ============================================================================= */
+
+:root {
+  /* Surfaces — Crisp White & Tonal Slate */
+  --bg-app: #FFFFFF;
+  --bg-canvas: #F8F9FA;
+  --bg-sidebar: #F8F9FA;
+  --bg-surface: #FFFFFF;
+  --bg-surface-2: #F0F4F9;
+  --bg-surface-3: #E4ECF7;
+  --bg-elevated: #FFFFFF;
+  --bg-code: #F8F9FA;
+  --bg-backdrop: rgba(15, 23, 42, 0.24);
+
+  /* Borders — Crisp 1px Hairlines */
+  --border-subtle: #EAECEF;
+  --border-default: #DADCE0;
+  --border-strong: #BDC1C6;
+
+  /* Text Hierarchy */
+  --text-primary: #1F1F1F;
+  --text-secondary: #444746;
+  --text-tertiary: #747775;
+  --text-on-accent: #FFFFFF;
+
+  /* Restrained Google Blue Accent */
+  --accent: #1A73E8;
+  --accent-strong: #1A73E8;
+  --accent-hover: #1557B0;
+  --accent-soft: rgba(26, 115, 232, 0.10);
+  --accent-softer: rgba(26, 115, 232, 0.05);
+  --accent-ring: rgba(26, 115, 232, 0.26);
+
+  /* Status */
+  --status-saved: #188038;
+  --status-saving: #1A73E8;
+  --status-warning: #D97706;
+  --status-danger: #D93025;
+  --status-danger-soft: rgba(217, 48, 37, 0.10);
+
+  /* Canvas Grid, Marquee & Bezier Connectors */
+  --canvas-dot: #D1D5DB;
+  --canvas-dot-major: #B8C0CC;
+  --edge-stroke: #9AA0A6;
+  --edge-stroke-active: #1A73E8;
+  --edge-label-bg: #FFFFFF;
+  --marquee-fill: rgba(26, 115, 232, 0.08);
+  --marquee-stroke: rgba(26, 115, 232, 0.55);
+  --guide-line: rgba(26, 115, 232, 0.45);
+
+  /* Restrained Node Accent Tints (matches NodalNode.accent union) */
+  --tint-default-dot: #747775;
+  --tint-default-border: #DADCE0;
+  --tint-default-bg: rgba(116, 119, 117, 0.04);
+
+  --tint-blue-dot: #1A73E8;
+  --tint-blue-border: rgba(26, 115, 232, 0.34);
+  --tint-blue-bg: rgba(26, 115, 232, 0.045);
+
+  --tint-teal-dot: #0F9D8A;
+  --tint-teal-border: rgba(15, 157, 138, 0.34);
+  --tint-teal-bg: rgba(15, 157, 138, 0.045);
+
+  --tint-amber-dot: #D97706;
+  --tint-amber-border: rgba(217, 119, 6, 0.34);
+  --tint-amber-bg: rgba(217, 119, 6, 0.045);
+
+  --tint-rose-dot: #E11D48;
+  --tint-rose-border: rgba(225, 29, 72, 0.30);
+  --tint-rose-bg: rgba(225, 29, 72, 0.04);
+
+  --tint-violet-dot: #7C3AED;
+  --tint-violet-border: rgba(124, 58, 237, 0.32);
+  --tint-violet-bg: rgba(124, 58, 237, 0.045);
+
+  /* Code Syntax Highlighting */
+  --syn-keyword: #1A73E8;
+  --syn-string: #188038;
+  --syn-number: #C5221F;
+  --syn-fn: #7C3AED;
+  --syn-type: #0F766E;
+  --syn-comment: #80868B;
+
+  /* Monochrome Kinetic Home Geometry (Light) */
+  --ambient-blue: rgba(66, 133, 244, 0.09);
+  --ambient-indigo: rgba(124, 158, 245, 0.06);
+  --kinetic-stroke: rgba(15, 23, 42, 0.085);
+  --kinetic-stroke-soft: rgba(15, 23, 42, 0.048);
+  --kinetic-fill: rgba(15, 23, 42, 0.028);
+  --kinetic-fill-strong: rgba(15, 23, 42, 0.048);
+  --ai-energy-1: #1A73E8;
+  --ai-energy-2: #669DF6;
+  --ai-energy-3: #D2E3FC;
+  --ai-energy-glow: rgba(26, 115, 232, 0.18);
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
+  --shadow-card-hover: 0 4px 12px rgba(15, 23, 42, 0.08), 0 8px 24px rgba(15, 23, 42, 0.05);
+  --shadow-card-selected: 0 0 0 1.5px var(--accent), 0 0 0 4px var(--accent-soft), 0 8px 24px rgba(26, 115, 232, 0.10);
+  --shadow-popover: 0 8px 28px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
+  --shadow-modal: 0 20px 56px rgba(15, 23, 42, 0.18), 0 4px 16px rgba(15, 23, 42, 0.08);
+
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Inter Display', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Layout Dimensions */
+  --sidebar-width: 268px;
+  --topbar-height: 46px;
+
+  /* Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Radii */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-pill: 9999px;
+
+  /* Motion */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-decelerate: cubic-bezier(0, 0, 0, 1);
+  --ease-accelerate: cubic-bezier(0.3, 0, 1, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+  --dur-page: 280ms;
+
+  /* Z-Index Layers */
+  --z-group: 1;
+  --z-edges: 5;
+  --z-node: 10;
+  --z-node-selected: 30;
+  --z-dock: 40;
+  --z-sidebar: 50;
+  --z-topbar: 60;
+  --z-popover: 80;
+  --z-modal: 100;
+  --z-lightbox: 110;
+  --z-toast: 120;
+}
+
+[data-theme="dark"] {
+  /* Surfaces — Google AI Studio Deep Graphite */
+  --bg-app: #131314;
+  --bg-canvas: #131314;
+  --bg-sidebar: #18191B;
+  --bg-surface: #1E1F20;
+  --bg-surface-2: #28292A;
+  --bg-surface-3: #333537;
+  --bg-elevated: #232426;
+  --bg-code: #171819;
+  --bg-backdrop: rgba(0, 0, 0, 0.56);
+
+  /* Borders */
+  --border-subtle: #282A2C;
+  --border-default: #333538;
+  --border-strong: #494C50;
+
+  /* Text Hierarchy */
+  --text-primary: #E3E3E3;
+  --text-secondary: #C4C7C5;
+  --text-tertiary: #8E918F;
+  --text-on-accent: #0B1220;
+
+  /* Accent — Google Blue Dark */
+  --accent: #8AB4F8;
+  --accent-strong: #4285F4;
+  --accent-hover: #AECBFA;
+  --accent-soft: rgba(138, 180, 248, 0.12);
+  --accent-softer: rgba(138, 180, 248, 0.06);
+  --accent-ring: rgba(138, 180, 248, 0.28);
+
+  /* Status */
+  --status-saved: #81C995;
+  --status-saving: #8AB4F8;
+  --status-warning: #FCD34D;
+  --status-danger: #F28B82;
+  --status-danger-soft: rgba(242, 139, 130, 0.12);
+
+  /* Canvas Grid, Marquee & Connectors */
+  --canvas-dot: #2A2C30;
+  --canvas-dot-major: #3A3D42;
+  --edge-stroke: #5A5E66;
+  --edge-stroke-active: #8AB4F8;
+  --edge-label-bg: #1E1F20;
+  --marquee-fill: rgba(138, 180, 248, 0.10);
+  --marquee-stroke: rgba(138, 180, 248, 0.60);
+  --guide-line: rgba(138, 180, 248, 0.50);
+
+  /* Node Accent Tints (Dark) */
+  --tint-default-dot: #8E918F;
+  --tint-default-border: #333538;
+  --tint-default-bg: rgba(255, 255, 255, 0.02);
+
+  --tint-blue-dot: #8AB4F8;
+  --tint-blue-border: rgba(138, 180, 248, 0.28);
+  --tint-blue-bg: rgba(138, 180, 248, 0.045);
+
+  --tint-teal-dot: #5EEAD4;
+  --tint-teal-border: rgba(94, 234, 212, 0.25);
+  --tint-teal-bg: rgba(94, 234, 212, 0.04);
+
+  --tint-amber-dot: #FCD34D;
+  --tint-amber-border: rgba(252, 211, 77, 0.24);
+  --tint-amber-bg: rgba(252, 211, 77, 0.04);
+
+  --tint-rose-dot: #FDA4AF;
+  --tint-rose-border: rgba(253, 164, 175, 0.24);
+  --tint-rose-bg: rgba(253, 164, 175, 0.04);
+
+  --tint-violet-dot: #C4B5FD;
+  --tint-violet-border: rgba(196, 181, 253, 0.26);
+  --tint-violet-bg: rgba(196, 181, 253, 0.04);
+
+  /* Code Syntax Highlighting (Dark) */
+  --syn-keyword: #8AB4F8;
+  --syn-string: #81C995;
+  --syn-number: #F6AEA9;
+  --syn-fn: #C58AF9;
+  --syn-type: #78D9EC;
+  --syn-comment: #74787D;
+
+  /* Monochrome Kinetic Home Geometry (Dark) */
+  --ambient-blue: rgba(66, 133, 244, 0.11);
+  --ambient-indigo: rgba(138, 180, 248, 0.06);
+  --kinetic-stroke: rgba(255, 255, 255, 0.085);
+  --kinetic-stroke-soft: rgba(255, 255, 255, 0.042);
+  --kinetic-fill: rgba(255, 255, 255, 0.024);
+  --kinetic-fill-strong: rgba(255, 255, 255, 0.046);
+  --ai-energy-1: #4285F4;
+  --ai-energy-2: #8AB4F8;
+  --ai-energy-3: #E8F0FE;
+  --ai-energy-glow: rgba(138, 180, 248, 0.24);
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.32), 0 8px 20px rgba(0, 0, 0, 0.22);
+  --shadow-card-hover: 0 6px 16px rgba(0, 0, 0, 0.42), 0 12px 28px rgba(0, 0, 0, 0.28);
+  --shadow-card-selected: 0 0 0 1.5px var(--accent), 0 0 0 4px var(--accent-soft), 0 12px 30px rgba(0, 0, 0, 0.45);
+  --shadow-popover: 0 12px 36px rgba(0, 0, 0, 0.54), 0 2px 8px rgba(0, 0, 0, 0.32);
+  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.66), 0 4px 16px rgba(0, 0, 0, 0.36);
+}

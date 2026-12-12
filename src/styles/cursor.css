@@ -1,0 +1,214 @@
+/* =============================================================================
+   NODAL BESPOKE ARCHITECTURAL CUSTOM CURSOR
+   Zero-lag GPU transform tracking + contextual states + orbiting AI mode.
+   ============================================================================= */
+
+:root {
+  --cursor-fill: #1F1F1F;
+  --cursor-rim: #FFFFFF;
+  --cursor-ring: rgba(31, 31, 31, 0.52);
+  --cursor-ring-active: #1A73E8;
+}
+
+[data-theme="dark"] {
+  --cursor-fill: #F1F3F4;
+  --cursor-rim: #131314;
+  --cursor-ring: rgba(241, 243, 244, 0.56);
+  --cursor-ring-active: #8AB4F8;
+}
+
+html.nodal-custom-cursor,
+html.nodal-custom-cursor * {
+  cursor: none !important;
+}
+
+.nodal-cursor-layer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  pointer-events: none;
+  will-change: transform, opacity;
+  opacity: 0;
+  transition: opacity 140ms var(--ease-standard);
+}
+
+.nodal-cursor-layer[data-visible="true"] {
+  opacity: 1;
+}
+
+/* Individual cursor glyphs */
+.nodal-cursor-glyph {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transition:
+    opacity 110ms var(--ease-standard),
+    transform 120ms var(--ease-standard);
+  will-change: transform, opacity;
+}
+
+/* 1. Default: Sculpted architectural arrow (hotspot at 2px, 2px) */
+.nodal-cursor-glyph--default {
+  transform: translate3d(-2px, -2px, 0) scale(0.92);
+}
+
+.nodal-cursor-layer[data-state="default"] .nodal-cursor-glyph--default {
+  opacity: 1;
+  transform: translate3d(-2px, -2px, 0) scale(1);
+}
+
+.nodal-cursor-layer[data-state="default"][data-pressed="true"] .nodal-cursor-glyph--default {
+  transform: translate3d(-2px, -2px, 0) scale(0.88);
+}
+
+/* 2. Pointer: Precision center dot + minimalist concentric ring */
+.nodal-cursor-glyph--pointer {
+  width: 22px;
+  height: 22px;
+  transform: translate3d(-11px, -11px, 0) scale(0.76);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nodal-cursor-layer[data-state="pointer"] .nodal-cursor-glyph--pointer {
+  opacity: 1;
+  transform: translate3d(-11px, -11px, 0) scale(1);
+}
+
+.nodal-cursor-layer[data-state="pointer"][data-pressed="true"] .nodal-cursor-glyph--pointer {
+  transform: translate3d(-11px, -11px, 0) scale(0.78);
+}
+
+.nodal-cursor-pointer-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.35px solid var(--cursor-ring-active);
+  background: var(--accent-softer);
+}
+
+.nodal-cursor-pointer-dot {
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 50%;
+  background: var(--cursor-fill);
+  box-shadow: 0 0 0 1px var(--cursor-rim);
+}
+
+/* 3. Grab / Grabbing: Clean 4-tick spatial pan reticle */
+.nodal-cursor-glyph--grab {
+  width: 24px;
+  height: 24px;
+  transform: translate3d(-12px, -12px, 0) scale(0.85);
+}
+
+.nodal-cursor-layer[data-state="grab"] .nodal-cursor-glyph--grab {
+  opacity: 1;
+  transform: translate3d(-12px, -12px, 0) scale(1);
+}
+
+.nodal-cursor-layer[data-state="grabbing"] .nodal-cursor-glyph--grab {
+  opacity: 1;
+  transform: translate3d(-12px, -12px, 0) scale(0.8);
+}
+
+/* 4. Text: Minimal hairline I-beam */
+.nodal-cursor-glyph--text {
+  width: 12px;
+  height: 20px;
+  transform: translate3d(-6px, -10px, 0) scale(0.9);
+}
+
+.nodal-cursor-layer[data-state="text"] .nodal-cursor-glyph--text {
+  opacity: 1;
+  transform: translate3d(-6px, -10px, 0) scale(1);
+}
+
+/* 5. Resize: Crisp diagonal dual-chevron */
+.nodal-cursor-glyph--resize {
+  width: 20px;
+  height: 20px;
+  transform: translate3d(-10px, -10px, 0) scale(0.88);
+}
+
+.nodal-cursor-layer[data-state="resize"] .nodal-cursor-glyph--resize {
+  opacity: 1;
+  transform: translate3d(-10px, -10px, 0) scale(1);
+}
+
+/* =============================================================================
+   AI-WORKING CURSOR MODE: Orbiting Breathing Google Energy Ring + Micro-Spark
+   ============================================================================= */
+
+.nodal-cursor-ai-halo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 34px;
+  height: 34px;
+  transform: translate3d(-17px, -17px, 0) scale(0.6);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 220ms var(--ease-standard),
+    transform 240ms var(--ease-spring);
+}
+
+.nodal-cursor-layer[data-ai-active="true"] .nodal-cursor-ai-halo {
+  opacity: 1;
+  transform: translate3d(-17px, -17px, 0) scale(1);
+}
+
+.nodal-cursor-layer[data-state="default"][data-ai-active="true"] .nodal-cursor-ai-halo {
+  transform: translate3d(-13px, -13px, 0) scale(1);
+}
+
+.nodal-cursor-ai-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+  background:
+    conic-gradient(
+      from var(--nodal-cursor-angle),
+      transparent 0deg,
+      var(--ai-energy-2) 90deg,
+      var(--ai-energy-3) 145deg,
+      var(--ai-energy-1) 210deg,
+      transparent 290deg,
+      transparent 360deg
+    ) border-box;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) padding-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: nodal-cursor-orbit 2.2s linear infinite;
+  filter: drop-shadow(0 0 6px var(--ai-energy-glow));
+}
+
+.nodal-cursor-ai-orbit-arm {
+  position: absolute;
+  inset: 0;
+  animation: nodal-cursor-spark-orbit 2.2s linear infinite;
+}
+
+.nodal-cursor-ai-spark {
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  width: 4.5px;
+  height: 4.5px;
+  margin-left: -2.25px;
+  border-radius: 50%;
+  background: var(--ai-energy-3);
+  box-shadow: 0 0 8px 1px var(--ai-energy-2);
+}
+
+[data-breathing="off"] .nodal-cursor-ai-ring,
+[data-breathing="off"] .nodal-cursor-ai-orbit-arm {
+  animation: none !important;
+}

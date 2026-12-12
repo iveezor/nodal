@@ -1,0 +1,507 @@
+/* =============================================================================
+   NODAL MOTION, MONOCHROME KINETIC HOME & AI BREATHING ENERGY (V3)
+   Strictly GPU-composited (transform, opacity, @property angle) + reduced-motion safe.
+   ============================================================================= */
+
+@property --nodal-ai-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@property --nodal-cursor-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+/* 1. Breathing Ambient Veil — calm 8s radial aura on Canvas top edge */
+@keyframes nodal-breathe-aura {
+  0%, 100% {
+    opacity: 0.52;
+    transform: translateX(-50%) scale(1);
+  }
+  50% {
+    opacity: 0.92;
+    transform: translateX(-50%) scale(1.045);
+  }
+}
+
+/* 2. Monochrome Kinetic Home Geometry (Staggered Harmonic Cycles, 60fps GPU-Only) */
+@keyframes nodal-kinetic-orbit-cw {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translate3d(14px, -10px, 0) rotate(180deg) scale(1.035);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(360deg) scale(1);
+    opacity: 0.65;
+  }
+}
+
+@keyframes nodal-kinetic-orbit-ccw {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(360deg) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(-16px, 12px, 0) rotate(180deg) scale(1.04);
+    opacity: 0.88;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+    opacity: 0.55;
+  }
+}
+
+@keyframes nodal-kinetic-float-a {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-6deg);
+    opacity: 0.62;
+  }
+  50% {
+    transform: translate3d(26px, -22px, 0) rotate(2deg);
+    opacity: 0.96;
+  }
+}
+
+@keyframes nodal-kinetic-float-b {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(8deg);
+    opacity: 0.58;
+  }
+  50% {
+    transform: translate3d(-24px, 18px, 0) rotate(-1deg);
+    opacity: 0.92;
+  }
+}
+
+@keyframes nodal-kinetic-float-c {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-3deg) scale(1);
+    opacity: 0.52;
+  }
+  50% {
+    transform: translate3d(18px, 24px, 0) rotate(5deg) scale(1.045);
+    opacity: 0.9;
+  }
+}
+
+@keyframes nodal-kinetic-pill-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translate3d(-20px, -16px, 0) rotate(4deg);
+    opacity: 0.92;
+  }
+}
+
+@keyframes nodal-kinetic-ribbon-breathe {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(12px, -8px, 0) scale(1.02);
+    opacity: 0.95;
+  }
+}
+
+/* 3. Breathing Dot-Matrix Field Shimmer across Home View */
+@keyframes nodal-dot-breathe {
+  0%, 100% {
+    opacity: 0.24;
+  }
+  50% {
+    opacity: 0.48;
+  }
+}
+
+/* 4. Sidebar Moving Breathing AI Gradient Orbit */
+@keyframes nodal-ai-orbit {
+  to {
+    --nodal-ai-angle: 360deg;
+  }
+}
+
+@keyframes nodal-ai-breathe-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 1px rgba(138, 180, 248, 0.08), 0 0 10px -2px var(--ai-energy-glow);
+  }
+  50% {
+    box-shadow: 0 0 0 2px rgba(138, 180, 248, 0.16), 0 0 18px 0 var(--ai-energy-glow);
+  }
+}
+
+/* 5. Custom AI Cursor Orbiting Ring */
+@keyframes nodal-cursor-orbit {
+  to {
+    --nodal-cursor-angle: 360deg;
+  }
+}
+
+@keyframes nodal-cursor-spark-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 6. Whisper-Soft Breathing Micro-Aura on primary CTA */
+@keyframes nodal-micro-aura {
+  0%, 100% {
+    box-shadow: 0 0 0 0 var(--accent-soft), 0 1px 2px rgba(26, 115, 232, 0.22);
+  }
+  50% {
+    box-shadow: 0 0 0 5px var(--accent-softer), 0 4px 14px rgba(26, 115, 232, 0.22);
+  }
+}
+
+/* 7. Breathing Save & Live Status Indicator Dot — calm 3.2s pulse */
+@keyframes nodal-breathe-dot {
+  0%, 100% {
+    opacity: 0.65;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+/* 8. Breathing Active Selection Halo — ultra-subtle 4.6s soft ring breath on selected nodes */
+@keyframes nodal-breathe-focus {
+  0%, 100% {
+    box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 4px var(--accent-soft), var(--shadow-card-hover);
+  }
+  50% {
+    box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 6.5px var(--accent-softer), var(--shadow-card-hover);
+  }
+}
+
+/* 9. Page & Canvas Switch Transition (HomeView <-> CanvasWorkspace, Canvas A <-> Canvas B) */
+@keyframes nodal-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 9b. Settings Tab Panel Switch */
+@keyframes nodal-tab-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 10. Right-Click Context Menu & Dropdown Entrance */
+@keyframes nodal-popover-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 11. Command Palette / Settings / Shortcuts Modal Entrance */
+@keyframes nodal-modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 12. Backdrop Fade Entrance */
+@keyframes nodal-backdrop-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 13. Newly Created Node Spawn Fade (No scale transform to keep native-DPI crisp!) */
+@keyframes nodal-node-spawn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 14. Link Metadata Fetch Shimmer */
+@keyframes nodal-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* 15. Toast Slide & Fade Entrance (top-right below TopBar) */
+@keyframes nodal-toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 16. Lightbox Image Zoom Entrance */
+@keyframes nodal-lightbox-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* 17. Subtle Spin for Loading Icons */
+@keyframes nodal-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Utility classes */
+.nodal-page-transition {
+  animation: nodal-page-enter var(--dur-page) var(--ease-standard) both;
+}
+
+.nodal-tab-transition {
+  animation: nodal-tab-enter 180ms var(--ease-standard) both;
+}
+
+.nodal-ambient-veil {
+  position: absolute;
+  top: -120px;
+  left: 50%;
+  width: 780px;
+  height: 280px;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    ellipse at center,
+    var(--ambient-blue) 0%,
+    var(--ambient-indigo) 42%,
+    transparent 74%
+  );
+  animation: nodal-breathe-aura 8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* =============================================================================
+   MONOCHROME ABSTRACT KINETIC HOME LAYER (Pure Architectural Monochrome)
+   ============================================================================= */
+
+.nodal-home-kinetic {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.nodal-home-dot-field {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, var(--canvas-dot) 1px, transparent 1px);
+  background-size: 30px 30px;
+  mask-image: radial-gradient(ellipse 84% 72% at 50% 34%, #000 10%, transparent 86%);
+  -webkit-mask-image: radial-gradient(ellipse 84% 72% at 50% 34%, #000 10%, transparent 86%);
+  animation: nodal-dot-breathe 9s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.nodal-kinetic-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: nodal-kinetic-ribbon-breathe 22s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.nodal-kinetic-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid var(--kinetic-stroke);
+  background: radial-gradient(circle at center, var(--kinetic-fill) 0%, transparent 68%);
+  will-change: transform, opacity;
+}
+
+.nodal-kinetic-ring--1 {
+  width: 460px;
+  height: 460px;
+  top: -160px;
+  left: -120px;
+  border-style: dashed;
+  animation: nodal-kinetic-orbit-cw 28s linear infinite;
+}
+
+.nodal-kinetic-ring--2 {
+  width: 540px;
+  height: 540px;
+  bottom: -220px;
+  right: -150px;
+  animation: nodal-kinetic-orbit-ccw 30s linear infinite;
+}
+
+.nodal-kinetic-ring--3 {
+  width: 240px;
+  height: 240px;
+  top: 12%;
+  right: 8%;
+  border-color: var(--kinetic-stroke-soft);
+  animation: nodal-kinetic-orbit-cw 22s ease-in-out -6s infinite;
+}
+
+.nodal-kinetic-squircle {
+  position: absolute;
+  border: 1px solid var(--kinetic-stroke);
+  background: var(--kinetic-fill);
+  will-change: transform, opacity;
+}
+
+.nodal-kinetic-squircle--1 {
+  width: 168px;
+  height: 168px;
+  border-radius: 36px;
+  top: 11%;
+  left: 6%;
+  animation: nodal-kinetic-float-a 19s ease-in-out -3s infinite;
+}
+
+.nodal-kinetic-squircle--2 {
+  width: 132px;
+  height: 132px;
+  border-radius: 28px;
+  top: 24%;
+  right: 7%;
+  background: var(--kinetic-fill-strong);
+  animation: nodal-kinetic-float-b 23s ease-in-out -8s infinite;
+}
+
+.nodal-kinetic-squircle--3 {
+  width: 196px;
+  height: 118px;
+  border-radius: 28px;
+  bottom: 12%;
+  left: 9%;
+  border-color: var(--kinetic-stroke-soft);
+  animation: nodal-kinetic-float-c 25s ease-in-out -11s infinite;
+}
+
+.nodal-kinetic-squircle--4 {
+  width: 108px;
+  height: 108px;
+  border-radius: 26px;
+  bottom: 22%;
+  right: 16%;
+  animation: nodal-kinetic-float-a 17s ease-in-out -5s infinite reverse;
+}
+
+.nodal-kinetic-pill {
+  position: absolute;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--kinetic-stroke-soft);
+  background: var(--kinetic-fill);
+  will-change: transform, opacity;
+}
+
+.nodal-kinetic-pill--1 {
+  width: 164px;
+  height: 36px;
+  top: 38%;
+  left: 3%;
+  animation: nodal-kinetic-pill-drift 18s ease-in-out -2s infinite;
+}
+
+.nodal-kinetic-pill--2 {
+  width: 128px;
+  height: 30px;
+  top: 9%;
+  right: 24%;
+  animation: nodal-kinetic-pill-drift 21s ease-in-out -9s infinite reverse;
+}
+
+.nodal-kinetic-pill--3 {
+  width: 148px;
+  height: 32px;
+  bottom: 9%;
+  right: 28%;
+  animation: nodal-kinetic-float-b 24s ease-in-out -4s infinite;
+}
+
+/* Soft center readability veil so Home typography & cards remain 10/10 legible */
+.nodal-home-readability-mask {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 64% 56% at 50% 34%,
+    var(--bg-app) 0%,
+    transparent 96%
+  );
+  opacity: 0.72;
+}
+
+.nodal-breathe-cta {
+  animation: nodal-micro-aura 3.8s ease-in-out infinite;
+}
+
+[data-breathing="off"] .nodal-kinetic-ring,
+[data-breathing="off"] .nodal-kinetic-squircle,
+[data-breathing="off"] .nodal-kinetic-pill,
+[data-breathing="off"] .nodal-kinetic-svg,
+[data-breathing="off"] .nodal-home-dot-field,
+[data-breathing="off"] .nodal-ambient-veil,
+[data-breathing="off"] .nodal-breathe-cta,
+[data-breathing="off"] .nodal-eyebrow-dot,
+[data-breathing="off"] .nodal-save-dot,
+[data-breathing="off"] .nodal-mcp-status-dot,
+[data-breathing="off"] .nodal-tree-row--ai-active {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

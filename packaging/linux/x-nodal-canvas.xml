@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-nodal-canvas">
+    <comment>Nodal Infinite Canvas File</comment>
+    <acronym>NODAL</acronym>
+    <expanded-acronym>Nodal Binary Canvas Container</expanded-acronym>
+    <magic priority="80">
+      <match type="string" value="NODAL" offset="0">
+        <match type="byte" value="0" offset="5">
+          <match type="byte" value="1" offset="6" />
+        </match>
+      </match>
+    </magic>
+    <glob pattern="*.nodal" />
+    <icon name="application-x-nodal-canvas" />
+    <generic-icon name="x-office-drawing" />
+  </mime-type>
+</mime-info>

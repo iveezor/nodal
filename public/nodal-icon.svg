@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="nodalFoldBlue" x1="8" y1="8" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B6D3FF"/>
+      <stop offset="50%" stop-color="#5393F8"/>
+      <stop offset="100%" stop-color="#1D63DC"/>
+    </linearGradient>
+  </defs>
+  <rect x="1.5" y="1.5" width="29" height="29" rx="7.5" fill="#151618" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
+  <rect x="7.5" y="7.5" width="4.4" height="17" rx="2.2" fill="#F1F5F9"/>
+  <rect x="20.1" y="7.5" width="4.4" height="17" rx="2.2" fill="#E2E8F0"/>
+  <line x1="9.7" y1="9.7" x2="22.3" y2="22.3" stroke="url(#nodalFoldBlue)" stroke-width="4.4" stroke-linecap="round"/>
+</svg>

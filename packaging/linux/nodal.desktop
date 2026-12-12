@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Nodal
+GenericName=Infinite Spatial Canvas
+Comment=Open-source infinite-canvas desktop app for visual research, references, and creative workflows
+Exec=nodal %f
+Icon=nodal
+Terminal=false
+Type=Application
+Categories=Graphics;Development;Utility;
+Keywords=canvas;notes;whiteboard;references;nodal;moodboard;
+MimeType=application/x-nodal-canvas;
+StartupNotify=true
+StartupWMClass=nodal

@@ -1,0 +1,78 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Nodal",
+  "version": "0.1.0",
+  "identifier": "app.nodal.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Nodal",
+        "width": 1400,
+        "height": 880,
+        "minWidth": 960,
+        "minHeight": 640,
+        "resizable": true,
+        "decorations": false,
+        "fullscreen": false,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "category": "DeveloperTool",
+    "shortDescription": "Infinite spatial canvas for developer and creator references",
+    "longDescription": "Nodal is an open-source cross-platform desktop app for organizing references, Twitter/X creator links, icons, images, notes, checklists, code snippets, and color palettes inside infinite canvases saved as self-contained .nodal files.",
+    "fileAssociations": [
+      {
+        "ext": ["nodal"],
+        "name": "Nodal Canvas",
+        "description": "Nodal Infinite Canvas File",
+        "role": "Editor",
+        "rank": "Owner",
+        "mimeType": "application/x-nodal-canvas",
+        "exportedType": {
+          "identifier": "app.nodal.canvas",
+          "conformsTo": ["public.data"]
+        }
+      }
+    ],
+    "linux": {
+      "deb": {
+        "depends": []
+      },
+      "appimage": {
+        "bundleMediaFramework": false
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      },
+      "wix": {
+        "language": "en-US"
+      }
+    }
+  }
+}
