@@ -5,12 +5,55 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: write
 
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release_id: ${{ steps.draft.outputs.id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - id: version
+        name: Assign a unique patch number to each build on main
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            version=$(node -p "require('./package.json').version")
+          else
+            base=$(node -p "require('./package.json').version")
+            version="${base%.*}.$GITHUB_RUN_NUMBER"
+          fi
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - id: draft
+        name: Prepare one shared draft for all platforms
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.version.outputs.version }}
+        run: |
+          if gh release view "$TAG" --json isDraft,targetCommitish,apiUrl > release.json; then
+            jq -e '.isDraft and .targetCommitish == env.GITHUB_SHA' release.json
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" --draft --title "Nodal $TAG" \
+              --notes "Choose the installer for your platform. Save your canvases and close Nodal before installing. Windows users can use Setup.exe or MSI. On macOS, choose the Apple Silicon or Intel DMG. On Linux, choose the AppImage or Debian package."
+            gh release view "$TAG" --json apiUrl > release.json
+          fi
+          id=$(jq -r '.apiUrl | split("/") | last' release.json)
+          [[ "$id" =~ ^[0-9]+$ ]]
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
   publish-tauri:
+    needs: prepare
     name: Build & Release (${{ matrix.platform }})
     strategy:
       fail-fast: false
@@ -62,6 +105,20 @@ jobs:
         with:
           workspaces: './src-tauri -> target'
 
+      - name: Use the release version in the desktop package and sidebar
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          for (const path of ['package.json', 'src-tauri/tauri.conf.json']) {
+            const data = JSON.parse(fs.readFileSync(path, 'utf8'));
+            data.version = process.env.VERSION;
+            fs.writeFileSync(path, JSON.stringify(data, null, 2));
+          }
+          NODE
+
       - name: Install frontend dependencies and verify tests
         run: |
           npm ci
@@ -78,15 +135,30 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: v__VERSION__
-          releaseName: 'Nodal v__VERSION__'
-          releaseBody: |
-            ## Nodal Desktop Release
-
-            Cross-platform installers with native `.nodal` binary file associations:
-            - **Linux**: `.AppImage` and `.deb`
-            - **Windows**: `.msi` and `-setup.exe` (NSIS)
-            - **macOS**: `.dmg` (Apple Silicon & Intel)
+          releaseId: ${{ needs.prepare.outputs.release_id }}
+          tagName: v${{ needs.prepare.outputs.version }}
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
+
+  publish:
+    name: Publish only complete, current main builds
+    needs: [prepare, publish-tauri]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify all installers before notifying users
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.prepare.outputs.version }}
+        run: |
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh release view "$TAG" --json assets --jq '.assets[].name' > files.txt
+          grep -Ei '\.AppImage$' files.txt
+          grep -Ei '\.deb$' files.txt
+          grep -Ei '\.msi$' files.txt
+          grep -Ei 'setup\.exe$' files.txt
+          grep -Ei '(aarch64|arm64)\.dmg$' files.txt
+          grep -Ei '(x64|x86_64)\.dmg$' files.txt
+          gh release edit "$TAG" --draft=false --latest

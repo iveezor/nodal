@@ -90,3 +90,11 @@ jobs:
       - name: Cargo test
         working-directory: src-tauri
         run: cargo test --locked
+
+  installers:
+    name: Desktop installers
+    if: github.event_name == 'push' && github.repository == 'iveezor/nodal'
+    needs: [frontend, rust-backend]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml

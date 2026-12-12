@@ -3,6 +3,7 @@ pub mod mcp_clients;
 pub mod mcp_server;
 pub mod nodal_format;
 mod preview;
+mod updates;
 pub mod social_import;
 pub mod starter_data;
 pub mod workspace;
@@ -445,6 +446,7 @@ pub fn run() {
             move_entry,
             create_canvas,
             preview_canvas,
+            updates::check_for_updates,
             open_canvas,
             save_canvas,
             export_canvas_copy,

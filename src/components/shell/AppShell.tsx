@@ -1,3 +1,4 @@
+import { useAppUpdates } from './useAppUpdates';
 import React, { useCallback, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 import { windowToggleFullscreen } from '../../lib/ipc';
@@ -115,13 +116,14 @@ export function AppShell({ canvasRef, children }: AppShellProps) {
     view,
   ]);
 
+  const updates = useAppUpdates();
   const zoomPercent = Math.round(
     (liveDocument?.viewport.zoom ?? activeCanvas?.document.viewport.zoom ?? 1) * 100,
   );
 
   return (
     <div className="nodal-shell">
-      <Sidebar />
+      <Sidebar availableUpdate={updates.available} />
 
       <div className="nodal-shell-main">
         <TopBar
@@ -158,7 +160,7 @@ export function AppShell({ canvasRef, children }: AppShellProps) {
         onSaveCanvas={handleSaveNow}
         onExportCanvas={handleExportCanvas}
       />
-      <SettingsModal />
+      <SettingsModal updates={updates} />
       <ShortcutsModal />
       <ImageLightbox />
       <ToastContainer />

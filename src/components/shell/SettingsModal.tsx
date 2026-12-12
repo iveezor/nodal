@@ -1,3 +1,4 @@
+import { APP_VERSION, type AppUpdates } from './useAppUpdates';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   Check,
@@ -67,7 +68,7 @@ function SwitchToggle({
   );
 }
 
-export function SettingsModal() {
+export function SettingsModal({ updates }: { updates: AppUpdates }) {
   const {
     settingsOpen,
     settingsTab,
@@ -176,6 +177,10 @@ export function SettingsModal() {
       badge: connectedCount > 0 ? connectedCount : undefined,
     },
     { id: 'workspace', label: 'Workspace', icon: <HardDrive size={14} /> },
+    ...(isTauri ? [{
+      id: 'updates' as const, label: 'Updates', icon: <RefreshCw size={14} />,
+      badge: updates.available ? 1 : undefined,
+    }] : []),
   ];
 
   const renderClientRow = (client: McpClientInfo) => {
@@ -275,6 +280,44 @@ export function SettingsModal() {
 
           {/* Right Content Pane */}
           <div className="nodal-settings-pane">
+            {settingsTab === 'updates' && isTauri && (
+              <div className="nodal-setting-block nodal-tab-transition" key="updates">
+                <span className="nodal-section-overline">Desktop updates</span>
+                <div className="nodal-setting-row">
+                  <div>
+                    <div className="nodal-setting-label">Nodal {APP_VERSION}</div>
+                    <div className="nodal-setting-desc" role="status">
+                      {updates.status === 'checking' ? 'Checking GitHub for updates…' :
+                        updates.status === 'access' ? 'Private releases need repository access. Sign in with GitHub CLI for automatic checks, or open GitHub in your browser.' :
+                        updates.status === 'offline' ? 'Could not reach GitHub. Check your connection and try again.' :
+                        updates.available ? `Version ${updates.available} is ready to download.` :
+                        updates.status === 'complete' ? 'No newer installer is available for this device.' :
+                        'Check for a newer installer for this device.'}
+                    </div>
+                  </div>
+                  <button type="button" className="nodal-btn-ghost" disabled={updates.status === 'checking'}
+                    onClick={() => void updates.check()}>Check now</button>
+                </div>
+                <div className="nodal-setting-row">
+                  <div>
+                    <div className="nodal-setting-label">Check automatically</div>
+                    <div className="nodal-setting-desc">Check at startup and hourly. You choose when to install.</div>
+                  </div>
+                  <SwitchToggle label="Check automatically" checked={updates.enabled} onChange={updates.setAutomatic} />
+                </div>
+                <div className="nodal-setting-row">
+                  <div>
+                    <div className="nodal-setting-label">GitHub Releases</div>
+                    <div className="nodal-setting-desc">Download the installer for your system. Save your work and quit Nodal before installing.</div>
+                  </div>
+                  <button type="button" className={updates.available ? 'nodal-btn-pill-primary' : 'nodal-btn-ghost'}
+                    onClick={() => void updates.openReleases()}>
+                    {updates.available ? `Get v${updates.available} ↗` : 'View releases ↗'}
+                  </button>
+                </div>
+              </div>
+            )}
+
             {settingsTab === 'appearance' && (
               <div key="appearance" className="nodal-tab-transition" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 <div className="nodal-setting-block">

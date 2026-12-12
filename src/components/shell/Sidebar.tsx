@@ -1,3 +1,4 @@
+import { APP_VERSION } from './useAppUpdates';
 import React, { useState } from 'react';
 import {
   Clock,
@@ -17,7 +18,7 @@ import { useWorkspace } from '../../state/workspaceStore';
 import { FolderTree, type PendingTreeCreate } from './FolderTree';
 import { NodalBrandIcon } from './NodalLogo';
 
-export function Sidebar() {
+export function Sidebar({ availableUpdate }: { availableUpdate?: string | null }) {
   const {
     tree,
     view,
@@ -26,6 +27,7 @@ export function Sidebar() {
     activeAiCanvasPaths,
     pinnedCanvasLinks,
     sidebarOpen,
+    isTauri,
     expandedFolders,
     theme,
     toggleSidebar,
@@ -102,8 +104,19 @@ export function Sidebar() {
           >
             <NodalBrandIcon size={24} />
             <span className="nodal-brand-wordmark">Nodal</span>
-            <span className="nodal-version-pill">v0.3</span>
           </button>
+          {isTauri ? (
+            <button
+              type="button"
+              className="nodal-version-pill"
+              data-available={Boolean(availableUpdate)}
+              data-tauri-drag-region="false"
+              onClick={() => openSettings('updates')}
+              title={availableUpdate ? `Nodal ${availableUpdate} is available` : 'Check for updates'}
+            >
+              {availableUpdate ? 'Update ↑' : `v${APP_VERSION}`}
+            </button>
+          ) : <span className="nodal-version-pill">v{APP_VERSION}</span>}
 
           <button
             type="button"

@@ -203,6 +203,18 @@ kbd {
   color: var(--text-primary);
 }
 
+.nodal-sidebar-header .nodal-version-pill {
+  margin-right: auto;
+  white-space: nowrap;
+}
+
+button.nodal-version-pill:hover,
+.nodal-version-pill[data-available="true"] {
+  color: var(--accent);
+  background-color: var(--accent-soft);
+  border-color: var(--tint-blue-border);
+}
+
 .nodal-version-pill {
   font-family: var(--font-mono);
   font-size: 10px;

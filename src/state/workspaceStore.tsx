@@ -53,7 +53,7 @@ export type ThemeMode = 'light' | 'dark';
 export type AppView = 'home' | 'canvas';
 export type SaveStatus = 'saved' | 'saving' | 'unsaved';
 export type ToastVariant = 'info' | 'success' | 'warning' | 'error';
-export type SettingsTab = 'appearance' | 'mcp' | 'workspace';
+export type SettingsTab = 'appearance' | 'mcp' | 'workspace' | 'updates';
 
 export interface ToastItem {
   id: string;

@@ -65,4 +65,8 @@ cargo test --locked
 
 Open a focused pull request with a brief explanation and the checks you ran. Include screenshots for visual changes. Add a test that reproduces the issue when fixing a bug. Documentation-only edits can be checked by following their steps and opening the links.
 
-The [CI workflow](.github/workflows/ci.yml) checks the frontend and runs Rust jobs on Linux, Windows and macOS. The [release workflow](.github/workflows/release.yml) prepares draft installers on version tags or manual dispatch. Contributions use the project’s [MIT license](LICENSE).
+The [CI workflow](.github/workflows/ci.yml) checks the frontend and runs Rust jobs on Linux, Windows and macOS. After a push to `main` passes all checks, the [release workflow](.github/workflows/release.yml) builds a shared draft with a patch number taken from the CI run number. The base major and minor come from `package.json`. Manual runs and stable version tags create drafts only.
+
+The workflow publishes a main build only if the commit is still current and all six installer files are present. A failed build stays in draft. Rerun failed jobs for that commit to finish the draft. The desktop checker ignores incomplete drafts and prereleases and compares stable versions for the current platform. Downloads open on GitHub, and the user runs the installer. Never bundle a repository access token.
+
+Contributions use the project’s [MIT license](LICENSE).
