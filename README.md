@@ -3,14 +3,13 @@
 </a>
 
 <p align="center">
-  <a href="#run-nodal"><strong>Get started</strong></a> &nbsp; · &nbsp;
-  <a href="docs/canvas.md">Canvas guide</a> &nbsp; · &nbsp;
-  <a href="docs/mcp.md">Connect AI</a> &nbsp; · &nbsp;
-  <a href="CONTRIBUTING.md">Contribute</a> &nbsp; · &nbsp;
-  <a href="LICENSE">MIT license</a>
+  <a href="#run-nodal"><strong>Start</strong></a> &nbsp;·&nbsp;
+  <a href="docs/canvas.md">Canvas</a> &nbsp;·&nbsp;
+  <a href="docs/mcp.md">Connect AI</a> &nbsp;·&nbsp;
+  <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-**Nodal** is a free desktop canvas for collecting references and working through ideas. Put a sketch beside the code it inspired, connect a color palette to a screenshot, or turn a design note into a checklist. Save the whole board, including embedded images, in one local `.nodal` file.
+**Nodal** is a free, [MIT-licensed](LICENSE) desktop canvas for collecting references and working through ideas. Put a sketch beside the code it inspired, connect a color palette to a screenshot, or turn a design note into a checklist. Save the whole board, including embedded images, in one local `.nodal` file.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/sky-islands-dark.png">
@@ -18,14 +17,13 @@
 </picture>
 
 <p align="center">
-  <a href="https://github.com/iveezor/nodal/raw/refs/heads/main/examples/Sky%20Islands.nodal"><strong>Download Sky Islands.nodal</strong></a>
-  &nbsp; · &nbsp; <a href="docs/media/sky-islands-light.png">Light</a>
-  &nbsp; · &nbsp; <a href="docs/media/sky-islands-dark.png">Dark</a>
+  <a href="https://github.com/iveezor/nodal/raw/refs/heads/main/examples/Sky%20Islands.nodal"><strong>Get Sky Islands.nodal</strong></a>
+  &nbsp;·&nbsp; <a href="docs/media/sky-islands-light.png">Light</a> / <a href="docs/media/sky-islands-dark.png">Dark</a>
 </p>
 
 ## From a reference to Roblox Studio
 
-How should a crystal feel when a player collects it? The Sky Islands board puts the answer in three places. The artwork shows the crystal, the motion notes describe the flash, and the Luau module updates the score.
+What happens when a player collects a crystal? In Sky Islands, the motion notes call for a blue flash and a bounce in the score counter. The Luau module adds a point and removes the gem. Ask your AI to compare the two cards and it can spot the missing effects.
 
 <p align="center">
   <a href="docs/mcp.md"><img width="49%" src="docs/media/clients.webp" alt="Nodal’s Rust MCP server connects to Claude Code, Antigravity for Gemini, and Codex for ChatGPT."></a>
