@@ -1,0 +1,167 @@
+.live-dialog.friends-dialog {
+  width: min(462px, calc(100% - 40px));
+}
+.friends-count,
+.friends-online {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.friends-count {
+  padding: 2px 6px;
+  font-size: 11px;
+  border-radius: 10px;
+  color: var(--text-on-accent);
+  background: var(--accent);
+}
+.friends-online {
+  height: 8px;
+  width: 8px;
+  background: #44ba87;
+  border-radius: 50%;
+}
+.friends-tabs,
+.friends-input,
+.friend-row,
+.friend-action,
+.friends-caption,
+.friend-confirm,
+.friends-caption button,
+.friends-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.friends-tabs {
+  background: var(--bg-surface-2);
+  border-radius: 11px;
+  padding: 4px;
+  gap: 3px;
+  margin: 15px 0 18px;
+}
+.friends-tabs button,
+.friend-action,
+.friends-caption button {
+  border: 0;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 550;
+  background: transparent;
+  padding: 8px 10px;
+}
+.friends-tabs button {
+  flex: 1;
+}
+.friends-tabs button[aria-pressed='true'] {
+  background: var(--bg-surface);
+  box-shadow: 0 1px 4px #0002;
+  color: var(--text-primary);
+}
+.friend-action {
+  flex: none;
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+  white-space: nowrap;
+  justify-content: center;
+}
+.friend-action.primary {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+.friend-action.danger {
+  color: var(--status-danger);
+}
+.friend-action:hover {
+  box-shadow: 0 0 0 1px var(--border-strong);
+}
+.friend-action:disabled {
+  opacity: 0.45;
+}
+.friends-input {
+  margin-top: 7px;
+  align-items: stretch;
+}
+.live-dialog .friends-input input {
+  margin: 0;
+  min-width: 0;
+  font-size: 13px;
+}
+.live-dialog .friends-input input[readonly] {
+  font-size: 11px;
+}
+.friend-row {
+  padding: 9px 0;
+  gap: 9px;
+}
+.friend-name {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+.friend-name span,
+.friend-name strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.friend-name span {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+.friend-portrait {
+  position: relative;
+  flex: none;
+}
+.friend-portrait .live-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+.friend-portrait .friends-online {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  box-shadow: 0 0 0 2px var(--bg-surface);
+}
+.friends-caption {
+  font-weight: 600;
+  font-size: 13px;
+  justify-content: space-between;
+  margin: 12px 0 8px;
+  color: var(--text-primary);
+}
+.friends-caption button {
+  color: var(--accent);
+  padding: 4px 0;
+}
+.friends-rule {
+  padding-top: 16px;
+  border-top: 1px solid var(--border-default);
+}
+.friend-confirm {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.live-dialog p.friends-help {
+  font-size: 12px;
+  margin: 12px 0 0;
+}
+.friends-empty {
+  flex-direction: column;
+  padding: 22px;
+  text-align: center;
+  font-size: 14px;
+}
+.friends-empty svg {
+  color: var(--accent);
+}
+.friends-empty button svg {
+  color: inherit;
+}

@@ -1,3 +1,4 @@
+import { checkpoint } from '../../live/projectStore';
 import type { Room } from '../../live/room';
 import { PeerCursor } from '../../live/GuestCanvas';
 import { flushSync } from 'react-dom';
@@ -444,7 +445,17 @@ export const CanvasWorkspace = forwardRef<
       autosaveTimerRef.current = null;
     }
     const { document: doc, assets, revision } = stateRef.current;
+    const shared = liveRef.current;
+    const bytes = shared?.project ? shared.board.diff() : undefined;
     const saved = await onSaveRef.current(doc, assets);
+    if (saved !== false && bytes && shared?.project && liveRef.current === shared) {
+      try {
+        await checkpoint(shared.project.id, bytes);
+      } catch {
+        onNotifyRef.current?.({ title: 'Saved locally. Could not save sync history.', variant: 'error' });
+        return false;
+      }
+    }
     if (saved === false) return false;
     // A slow write must never mark a later edit as saved.
     if (stateRef.current.revision !== revision) {

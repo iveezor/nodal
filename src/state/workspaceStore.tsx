@@ -236,6 +236,13 @@ function deriveCanvasTitleFromUrl(rawUrl: string): string {
   return 'Reference Board';
 }
 
+function notifyProjectPath(root: string, rel: string, to: string | null) {
+  if (!root) return;
+  const separator = root.includes('\\') ? '\\' : '/';
+  const from = root.replace(/[\\/]$/, '') + separator + rel.replaceAll('/', separator);
+  window.dispatchEvent(new CustomEvent('nodal:project-path', { detail: { from, to } }));
+}
+
 export function WorkspaceProvider({ children, beforeLeave }: {
   children: React.ReactNode;
   beforeLeave?: () => Promise<boolean> | undefined;
@@ -293,6 +300,8 @@ export function WorkspaceProvider({ children, beforeLeave }: {
   });
 
   const initializedFoldersRef = useRef(false);
+  const rootRef = useRef('');
+  rootRef.current = tree?.rootPath ?? '';
   const activeCanvasRef = useRef<LoadedCanvas | null>(null);
   activeCanvasRef.current = activeCanvas;
   const pendingImportUrlRef = useRef<string | null>(null);
@@ -879,6 +888,7 @@ export function WorkspaceProvider({ children, beforeLeave }: {
           await saveCanvas(current.path, doc, assets);
         }
         const res = action === 'rename' ? await renameEntry(source, value) : await moveEntry(source, value);
+        notifyProjectPath(rootRef.current, source, res.newPath);
         setTree(res.tree);
         if (action === 'move' && value) expandFolder(value);
 
@@ -926,6 +936,7 @@ export function WorkspaceProvider({ children, beforeLeave }: {
     (relPath: string) => enqueueWrite(async () => {
       try {
         const nextTree = await deleteEntry(relPath);
+        notifyProjectPath(rootRef.current, relPath, null);
         setTree(nextTree);
         const current = activeCanvasRef.current;
         if (current?.relPath === relPath || current?.relPath?.startsWith(relPath + '/')) {

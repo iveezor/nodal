@@ -1,5 +1,6 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { z } from 'zod';
+import type { Project } from './friends';
 import type { LoadedCanvas, ViewportState } from '../types/nodal';
 import { SharedBoard } from './board';
 import { profileSchema, type Profile } from './schema';
@@ -37,15 +38,41 @@ const packet = z.discriminatedUnion('type', [
 ]);
 type Packet = z.infer<typeof packet>;
 export const MAX_SYNC = 64 * 1024 * 1024;
-const CHUNK = 96 * 1024;
-function encode(bytes: Uint8Array) {
+export const CHUNK = 96 * 1024;
+export function encode(bytes: Uint8Array) {
   let result = '';
   for (let i = 0; i < bytes.length; i += 8192)
     result += String.fromCharCode(...bytes.subarray(i, i + 8192));
   return btoa(result);
 }
-function decode(encoded: string) {
+export function decode(encoded: string) {
   return Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
+}
+
+export class Transfer {
+  private chunks: Uint8Array[] = [];
+  private length = 0;
+  append(part: string, last: boolean) {
+    const chunk = decode(part);
+    if (
+      !chunk.length ||
+      chunk.length > CHUNK ||
+      (this.length += chunk.length) > MAX_SYNC ||
+      this.chunks.length > 800
+    )
+      throw Error('Invalid transfer');
+    this.chunks.push(chunk);
+    if (!last) return;
+    const bytes = new Uint8Array(this.length);
+    let offset = 0;
+    for (const c of this.chunks) {
+      bytes.set(c, offset);
+      offset += c.length;
+    }
+    this.chunks = [];
+    this.length = 0;
+    return bytes;
+  }
 }
 
 export interface Wire {
@@ -73,8 +100,7 @@ export class Room {
   private listeners = new Set<() => void>();
   private wire?: Wire;
   private peer = '';
-  private chunks: Uint8Array[] = [];
-  private length = 0;
+  private incoming = new Transfer();
   private incomingSeq = 0;
   private seq = 0;
   private lastAck = 0;
@@ -98,6 +124,7 @@ export class Room {
     private profile: Profile,
     readonly host?: Host,
     private createWire: () => Wire = nativeWire,
+    readonly project?: Project,
   ) {
     this.board.onUpdate = (update) => {
       this.dirty = true;
@@ -125,8 +152,7 @@ export class Room {
     this.receivedHello = false;
     this.lastAck = this.seq = 0;
     this.incomingSeq = 0;
-    this.chunks = [];
-    this.length = 0;
+    this.incoming = new Transfer();
     this.outgoing = Promise.resolve();
     window.clearTimeout(this.timeout);
     this.cursors.forEach((fn) => fn(null));
@@ -159,8 +185,8 @@ export class Room {
             type: 'hello',
             profile: this.profile,
             vector: encode(this.board.vector()),
-            title: this.host?.title.slice(0, 512) ?? '',
-            viewport: this.host?.viewport ?? { x: 0, y: 0, zoom: 1 },
+            title: this.project ? '' : (this.host?.title.slice(0, 512) ?? ''),
+            viewport: (!this.project && this.host?.viewport) || { x: 0, y: 0, zoom: 1 },
           });
         } else if (kind === 'message') {
           try {
@@ -242,19 +268,9 @@ export class Room {
     }
     if (msg.type !== 'delta') return;
     if (msg.seq !== this.incomingSeq + 1 || !msg.part) throw Error();
-    const chunk = decode(msg.part);
-    if ((this.length += chunk.length) > MAX_SYNC || this.chunks.length > 800) throw Error();
-    this.chunks.push(chunk);
+    const bytes = this.incoming.append(msg.part, msg.last);
     if (this.status.phase === 'syncing') this.watchSync();
-    if (!msg.last) return;
-    const bytes = new Uint8Array(this.length);
-    let offset = 0;
-    for (const c of this.chunks) {
-      bytes.set(c, offset);
-      offset += c.length;
-    }
-    this.chunks = [];
-    this.length = 0;
+    if (!bytes) return;
     this.incomingSeq = msg.seq;
     this.board.receive(bytes);
     if (this.guestCanvas && !this.board.onChange) {

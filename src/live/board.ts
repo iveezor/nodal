@@ -182,7 +182,10 @@ export class SharedBoard {
         for (const id of this.assets.keys()) if (!used.has(id)) this.assets.delete(id);
         for (const id of used) {
           const entry = next.assets[id];
-          if (entry && (!this.assets.has(id) || before.assets[id] !== entry))
+          // Reopening a project rehydrates equivalent objects. Reuse the
+          // existing CRDT entry so a restart does not upload images again.
+          const stored = this.assets.get(id);
+          if (entry && (stored?.dataUrl !== entry.dataUrl || stored?.mimeType !== entry.mimeType))
             this.assets.set(id, entry);
         }
       }
@@ -222,6 +225,9 @@ export class SharedBoard {
       this.rejected = true;
       throw error;
     }
+  }
+  clearHistory() {
+    this.history.clear();
   }
   canUndo() {
     return !this.rejected && this.history.canUndo();

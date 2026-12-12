@@ -1,5 +1,6 @@
 //! One ephemeral, authenticated QUIC connection per shared board. Only the webview
 //! knows the board contents. The network layer has no workspace or MCP access.
+pub mod friends;
 use iroh::{
     defaults::prod::default_relay_map,
     endpoint::{presets, Connection, RecvStream, SendStream},

@@ -17,6 +17,16 @@ import { useWorkspace } from '../state/workspaceStore';
 import type { CanvasWorkspaceHandle } from '../components/canvas/CanvasWorkspace';
 import { Room, MAX_SYNC } from './room';
 import { SharedBoard } from './board';
+import {
+  FriendBook,
+  hasFriendsSetup,
+  projectFileName,
+  PREFIX,
+  type Project,
+  type Contact,
+} from './friends';
+import { FriendsPanel, FriendShare, Person } from './FriendsPanel';
+import { loadCheckpoint, restoreBoard, checkpoint, forgetProject } from './projectStore';
 import { profileSchema, type Profile } from './schema';
 import './live.css';
 
@@ -29,7 +39,7 @@ export const colors = {
   amber: '#b56612',
   indigo: '#575dc9',
 };
-type Panel = 'profile' | 'join' | 'share' | 'session' | 'leave' | null;
+type Panel = 'friends' | 'projects' | 'profile' | 'join' | 'share' | 'session' | 'leave' | null;
 export function loadProfile(): Profile | null {
   try {
     return (
@@ -54,7 +64,13 @@ export function Avatar({ profile }: { profile: Profile }) {
     </span>
   );
 }
-type Controls = { room?: Room; profile: Profile; open: (panel: Panel) => void; stop: () => void };
+type Controls = {
+  book?: FriendBook;
+  room?: Room;
+  profile: Profile;
+  open: (panel: Panel) => void;
+  stop: () => void;
+};
 const LiveContext = createContext<Controls | null>(null);
 export const useLive = () => useContext(LiveContext);
 const idle = () => undefined;
@@ -76,7 +92,9 @@ export function LiveControls() {
     ? status?.phase === 'live'
       ? 'Live'
       : status?.phase === 'waiting'
-        ? 'Sharing'
+        ? live.room?.project
+          ? 'Shared'
+          : 'Sharing'
         : 'Session'
     : view === 'canvas'
       ? 'Share'
@@ -128,7 +146,7 @@ export function LiveProvider({
   canvasRef: RefObject<CanvasWorkspaceHandle | null>;
   roomRef: RefObject<Room | undefined>;
 }) {
-  const { view, activeCanvas, pushToast } = useWorkspace();
+  const { view, activeCanvas, pushToast, createNewCanvas } = useWorkspace();
   const [saved, setSaved] = useState(loadProfile);
   const [profile, setProfile] = useState<Profile>(() => saved ?? suggested());
   const [draft, setDraft] = useState<Profile>(profile);
@@ -141,6 +159,51 @@ export function LiveProvider({
   const linkField = useRef<HTMLInputElement>(null);
   const status = useRoomStatus(panel === 'session' || panel === 'leave' ? room : undefined);
   const first = !saved;
+  const [book, setBook] = useState<FriendBook>();
+  const [code, setCode] = useState('');
+  const [ending, setEnding] = useState(false);
+  const bookRef = useRef<FriendBook | undefined>(undefined);
+  const initializing = useRef(false);
+  const pendingFriend = useRef(false);
+  const profileRef = useRef(profile);
+  profileRef.current = profile;
+  useSyncExternalStore(book?.subscribe ?? emptySub, book?.getRevision ?? idle);
+  const project =
+    view === 'canvas' ? book?.match(activeCanvas?.path, activeCanvas?.document.id) : undefined;
+  const claimed = useRef(false);
+  async function enable() {
+    if (initializing.current || bookRef.current) return;
+    initializing.current = true;
+    try {
+      const self = await invoke<string>('friend_identity');
+      const next = new FriendBook(self, profileRef.current, (title) =>
+        pushToast({ title, variant: 'info' }),
+      );
+      bookRef.current = next;
+      setBook(next);
+      if (!next.paused) await next.start();
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      pushToast({ title: 'Could not open Friends', description: message, variant: 'error' });
+      setWarning(message);
+    } finally {
+      initializing.current = false;
+    }
+  }
+  useEffect(() => {
+    if (isTauriRuntime() && hasFriendsSetup()) void enable();
+    function relocate(event: Event) {
+      const { from, to } = (event as CustomEvent<{ from: string; to: string | null }>).detail;
+      bookRef.current?.relocate(from, to);
+    }
+    window.addEventListener('nodal:project-path', relocate);
+    return () => {
+      window.removeEventListener('nodal:project-path', relocate);
+      bookRef.current?.close();
+      bookRef.current = undefined;
+    };
+  }, []);
+
   useEffect(() => {
     const confirmLeave = () => setPanelNow('leave');
     window.addEventListener('nodal:confirm-leave', confirmLeave);
@@ -150,6 +213,7 @@ export function LiveProvider({
   const setPanelNow = (p: Panel) => {
     setWarning('');
     setCopied(false);
+    setEnding(false);
     setPanel(p);
   };
   const open = (p: Panel) => {
@@ -173,8 +237,54 @@ export function LiveProvider({
     next.start(link);
   };
   useLayoutEffect(() => {
-    if (room?.host && (view !== 'canvas' || activeCanvas?.path !== room.host.path)) stop();
-  }, [view, activeCanvas?.path, room]);
+    if (
+      room?.host &&
+      (view !== 'canvas' ||
+        activeCanvas?.path !== room.host.path ||
+        (room.project && project?.id !== room.project.id))
+    ) {
+      room.close();
+      roomRef.current = undefined;
+      setRoom(undefined);
+      if (panel === 'session') setPanelNow(null);
+    }
+  }, [view, activeCanvas?.path, room, project?.id]);
+  useEffect(() => {
+    if (!book || !project || !project.path || room) return;
+    let cancelled = false;
+    const path = project.path;
+    void loadCheckpoint(project.id)
+      .then((bytes) => {
+        const snap = canvasRef.current?.getSnapshot();
+        if (cancelled || roomRef.current || !snap || snap.document.id !== project.docId) return;
+        const { document: doc, assets } = snap;
+        const board = restoreBoard(bytes, { nodes: doc.nodes, edges: doc.edges, assets });
+        const next = new Room(
+          board,
+          profileRef.current,
+          { path, title: doc.title, viewport: doc.viewport },
+          () => book.wire(project, board),
+          project,
+        );
+        roomRef.current = next;
+        setRoom(next);
+      })
+      .catch(() => {
+        if (!cancelled)
+          pushToast({
+            title: 'Project sync unavailable',
+            description: 'Your local file is safe. Check local storage before reconnecting.',
+            variant: 'error',
+          });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [book, project?.id, project?.path, room, canvasRef, pushToast]);
+  // Attach canvas listeners before announcing our presence to the other editor.
+  useEffect(() => {
+    if (room?.project) room.start();
+  }, [room]);
   useEffect(
     () => () => {
       roomRef.current?.close();
@@ -186,7 +296,14 @@ export function LiveProvider({
     if (!isTauriRuntime()) return;
     let disposed = false;
     const receive = (value: string | null) => {
-      if (disposed || !value?.startsWith('nodal://join/') || value.length > 240) return;
+      if (disposed || !value || value.length > 240) return;
+      if (value.startsWith(PREFIX)) {
+        setCode(value);
+        if (loadProfile()) setPanelNow('friends');
+        else pendingFriend.current = true;
+        return;
+      }
+      if (!value.startsWith('nodal://join/')) return;
       if (roomRef.current) {
         pushToast({ title: 'Leave your current session before joining another.', variant: 'info' });
         return;
@@ -244,10 +361,87 @@ export function LiveProvider({
     setSaved(parsed.data);
     setProfile(parsed.data);
     room?.setProfile(parsed.data);
-    setPanelNow(pendingInvite.current ? 'join' : null);
+    book?.updateProfile(parsed.data);
+    setPanelNow(pendingFriend.current ? 'friends' : pendingInvite.current ? 'join' : null);
+    pendingFriend.current = false;
     pendingInvite.current = false;
   }
+  async function inviteFriend(peer: string) {
+    if (!book || !activeCanvas || view !== 'canvas' || room || claimed.current) return;
+    claimed.current = true;
+    const id = crypto.randomUUID();
+    try {
+      const handle = canvasRef.current;
+      if (!handle || (await handle.saveIfDirty()) === false)
+        throw Error('Save your canvas before inviting a friend.');
+      const { document: doc, assets } = handle.getSnapshot();
+      if (handle !== canvasRef.current || doc.id !== activeCanvas.document.id)
+        throw Error('The active file changed. Try again.');
+      const board = new SharedBoard({ nodes: doc.nodes, edges: doc.edges, assets });
+      try {
+        board.read();
+        await checkpoint(id, board.diff());
+      } finally {
+        board.destroy();
+      }
+      book.invite(peer, doc.title, { path: activeCanvas.path, docId: doc.id }, id);
+      setPanelNow(null);
+      pushToast({
+        title: 'Project invitation saved',
+        description: 'The invitation will arrive when you both have Nodal open.',
+        variant: 'success',
+      });
+    } catch (e) {
+      void forgetProject(id).catch(() => {});
+      setWarning(e instanceof Error ? e.message : String(e));
+    } finally {
+      claimed.current = false;
+    }
+  }
+  async function acceptProject(p: Project) {
+    if (!book || claimed.current) return;
+    if (room && !room.project)
+      return setWarning('Leave the temporary session before accepting a project.');
+    claimed.current = true;
+    try {
+      if (!book.projects.some((x) => x.id === p.id && !x.path))
+        throw Error('This invitation has expired.');
+      const empty = new SharedBoard();
+      try {
+        await checkpoint(p.id, empty.diff());
+      } finally {
+        empty.destroy();
+      }
+      const name = projectFileName(p.title);
+      const canvas = await createNewCanvas('', name, 'blank');
+      if (!canvas)
+        throw Error('Could not create a local copy. Check your workspace and try again.');
+      book.join(p.id, { path: canvas.path, docId: canvas.document.id });
+      setPanelNow(null);
+      if (!book.connected(p.peer))
+        pushToast({
+          title: 'Waiting for the first sync',
+          description: 'Your friend needs to open Nodal. You can start adding cards now.',
+          variant: 'info',
+        });
+    } catch (e) {
+      if (!book.projects.some((x) => x.id === p.id && x.path))
+        void forgetProject(p.id).catch(() => {});
+      setWarning(e instanceof Error ? e.message : String(e));
+    } finally {
+      claimed.current = false;
+    }
+  }
+  function leaveProject(p: Project) {
+    book?.leave(p.id);
+    if (panel === 'session') setPanelNow(null);
+  }
+  function removeFriend(p: Contact) {
+    book?.remove(p.peer);
+  }
   async function share() {
+    if (project || room)
+      return setWarning('Stop sharing this project before creating a temporary session.');
     const path = activeCanvas?.path;
     const handle = canvasRef.current;
     if (!path || !handle || (await handle.saveIfDirty()) === false)
@@ -270,6 +464,11 @@ export function LiveProvider({
   }
   async function join() {
     const link = invite.trim();
+    if (link.startsWith(PREFIX)) {
+      setCode(link);
+      setPanelNow('friends');
+      return;
+    }
     if (!link.startsWith('nodal://join/v1/') || link.length > 240)
       return setWarning('Paste a Nodal invite beginning with nodal://join/v1/.');
     if ((await canvasRef.current?.saveIfDirty()) === false)
@@ -293,34 +492,43 @@ export function LiveProvider({
   const busy = status?.phase === 'connecting' || status?.phase === 'syncing';
   const guest = room && !room.host;
   const title =
-    panel === 'profile'
-      ? first
-        ? 'Create your local profile'
-        : 'Your local profile'
-      : panel === 'join'
-        ? 'Join a canvas'
-        : panel === 'share'
-          ? 'Share this canvas'
-          : panel === 'leave'
-            ? 'Leave this canvas?'
-            : status?.phase === 'error'
-              ? 'Connection interrupted'
-              : busy
-                ? 'Connecting…'
-                : status?.phase === 'offline'
-                  ? 'Host disconnected'
-                  : status?.phase === 'live'
-                    ? 'Working together'
-                    : 'Invite an editor';
+    panel === 'friends'
+      ? 'Friends'
+      : panel === 'projects'
+        ? 'Shared projects'
+        : panel === 'session' && room?.project
+          ? 'Shared project'
+          : panel === 'profile'
+            ? first
+              ? 'Create your local profile'
+              : 'Your local profile'
+            : panel === 'join'
+              ? 'Join a canvas'
+              : panel === 'share'
+                ? 'Share this canvas'
+                : panel === 'leave'
+                  ? 'Leave this canvas?'
+                  : status?.phase === 'error'
+                    ? 'Connection interrupted'
+                    : busy
+                      ? 'Connecting…'
+                      : status?.phase === 'offline'
+                        ? 'Host disconnected'
+                        : status?.phase === 'live'
+                          ? 'Working together'
+                          : 'Invite an editor';
 
   return (
-    <LiveContext.Provider value={{ room, profile, open, stop }}>
+    <LiveContext.Provider value={{ room, profile, open, stop, book }}>
       {children}
       {panel && (
         <dialog
           key={panel}
           ref={dialog}
-          className="live-dialog"
+          className={
+            'live-dialog' +
+            (['friends', 'projects', 'share'].includes(panel) ? ' friends-dialog' : '')
+          }
           aria-labelledby="live-title"
           onCancel={(e) => e.preventDefault()}
         >
@@ -347,6 +555,20 @@ export function LiveProvider({
               )}
             </div>
             <h2 id="live-title">{title}</h2>
+            {(panel === 'friends' || panel === 'projects') && (
+              <FriendsPanel
+                tab={panel}
+                book={book}
+                enable={enable}
+                code={code}
+                setCode={setCode}
+                invite={inviteFriend}
+                accept={acceptProject}
+                leave={leaveProject}
+                remove={removeFriend}
+                warning={setWarning}
+              />
+            )}
             {panel === 'profile' && (
               <>
                 <p>
@@ -385,17 +607,15 @@ export function LiveProvider({
             )}
             {panel === 'share' && (
               <>
+                <FriendShare book={book} invite={inviteFriend} />
                 <p>
-                  Invite one person to edit <strong>{activeCanvas?.document.title}</strong>. Anyone
-                  with the link can join while the spot is open. Share it privately.
-                </p>
-                <p>
-                  Your guest sees this board and its images. Edits save to your file. Keep this
-                  canvas open while you work together. Only invite someone you trust.
+                  Anyone with this link can edit and export{' '}
+                  <strong>{activeCanvas?.document.title}</strong> while it’s open. Only your file is
+                  saved. Share privately.
                 </p>
                 <button className="live-primary" type="submit">
                   <Link2 size={16} />
-                  Create invite link
+                  Create temporary link
                 </button>
               </>
             )}
@@ -437,7 +657,63 @@ export function LiveProvider({
                 </div>
               </>
             )}
-            {panel === 'session' && room && (
+            {panel === 'session' && room?.project && book && (
+              <>
+                <p>
+                  Each editor saves a local copy. Open this project together to edit live. Saved
+                  changes sync when you reopen it with your friend online.
+                </p>
+                {book.contact(room.project.peer) && (
+                  <Person
+                    contact={book.contact(room.project.peer)!}
+                    book={book}
+                    detail={
+                      status?.phase === 'live'
+                        ? status.waitingForAck
+                          ? 'Syncing…'
+                          : 'Editing together'
+                        : status?.phase === 'syncing'
+                          ? 'Syncing…'
+                          : book.connected(room.project.peer)
+                            ? book.remote(room.project)
+                              ? 'Project closed'
+                              : 'Invite sent'
+                            : 'Offline'
+                    }
+                  />
+                )}
+                {status?.error && <p role="alert">{status.error}</p>}
+                {status?.phase === 'error' && !room.invalid && (
+                  <button type="button" className="live-secondary" onClick={() => room.start()}>
+                    Reconnect
+                  </button>
+                )}
+                <button type="button" className="live-secondary" onClick={() => open('projects')}>
+                  All shared projects
+                </button>
+                {ending ? (
+                  <div className="friend-confirm">
+                    Local files stay on both devices.
+                    <button
+                      className="friend-action danger"
+                      type="button"
+                      onClick={() => leaveProject(room.project!)}
+                    >
+                      Confirm stop
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="live-secondary live-danger"
+                    onClick={() => setEnding(true)}
+                  >
+                    Stop sharing
+                  </button>
+                )}
+              </>
+            )}
+            {panel === 'session' && room && !room.project && (
               <>
                 {busy && (
                   <p className="live-row">

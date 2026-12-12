@@ -43,7 +43,7 @@ async fn three_platforms() {
     let ep = Endpoint::builder(presets::Minimal)
         .secret_key(key)
         .relay_mode(RelayMode::custom([relay.clone()]))
-        .alpns(vec![ALPN.to_vec()])
+        .alpns(vec![ALPN.to_vec(), friends::ALPN.to_vec()])
         .bind()
         .await
         .unwrap();
@@ -57,49 +57,64 @@ async fn three_platforms() {
     }
     .link()
     .unwrap();
-    let listen = async {
-        loop {
-            let Ok(conn) = ep.accept().await.unwrap().await else {
-                continue;
-            };
-            if conn.remote_id() != expected {
-                continue;
-            }
-            let Ok(Ok(wire)) = timeout(Duration::from_secs(10), authorize(conn, token)).await
-            else {
-                continue;
-            };
-            break wire;
-        }
-    };
-    let connect = async {
-        loop {
-            if let Ok(Ok(wire)) = timeout(
-                Duration::from_secs(12),
-                join(&ep, Ticket::parse(&link).unwrap()),
-            )
-            .await
-            {
+    // Repeat the round trip with the same peers using the persistent
+    // friend handshake and the device key alone, without a temporary link.
+    for persistent in [false, true] {
+        let listen = async {
+            loop {
+                let Ok(conn) = ep.accept().await.unwrap().await else {
+                    continue;
+                };
+                if conn.remote_id() != expected {
+                    continue;
+                }
+                let handshake = async {
+                    if persistent {
+                        friends::incoming(conn).await
+                    } else {
+                        authorize(conn, token).await
+                    }
+                };
+                let Ok(Ok(wire)) = timeout(Duration::from_secs(10), handshake).await else {
+                    continue;
+                };
                 break wire;
             }
-            tokio::time::sleep(Duration::from_secs(2)).await;
-        }
-    };
-    let exchange = async {
-        let ((host, mut tx, mut rx), (client, mut out, mut input)) = tokio::join!(listen, connect);
-        let sample = "🌍 שיתוף ".repeat(7000);
-        send(&mut tx, &sample).await.unwrap();
-        assert!(receive(&mut input).await.unwrap() == sample);
-        send(&mut out, "cursor(25,-14)").await.unwrap();
-        assert_eq!(receive(&mut rx).await.unwrap(), "cursor(25,-14)");
-        send(&mut tx, "received").await.unwrap();
-        assert_eq!(receive(&mut input).await.unwrap(), "received");
-        tx.finish().unwrap();
-        out.finish().unwrap();
-        let _ = tokio::join!(rx.read_to_end(1), input.read_to_end(1));
-        drop((host, client));
-    };
-    timeout(Duration::from_secs(100), exchange).await.unwrap();
+        };
+        let connect = async {
+            loop {
+                if let Ok(Ok(wire)) = timeout(Duration::from_secs(12), async {
+                    if persistent {
+                        friends::connect(&ep, peer(next)).await
+                    } else {
+                        join(&ep, Ticket::parse(&link).unwrap()).await
+                    }
+                })
+                .await
+                {
+                    break wire;
+                }
+                tokio::time::sleep(Duration::from_secs(2)).await;
+            }
+        };
+        let exchange = async {
+            let ((host, mut tx, mut rx), (client, mut out, mut input)) =
+                tokio::join!(listen, connect);
+            let sample = "🌍 שיתוף ".repeat(7000);
+            send(&mut tx, &sample).await.unwrap();
+            assert!(receive(&mut input).await.unwrap() == sample);
+            send(&mut out, "cursor(25,-14)").await.unwrap();
+            assert_eq!(receive(&mut rx).await.unwrap(), "cursor(25,-14)");
+            send(&mut tx, "received").await.unwrap();
+            assert_eq!(receive(&mut input).await.unwrap(), "received");
+            tx.finish().unwrap();
+            out.finish().unwrap();
+            let _ = tokio::join!(rx.read_to_end(1), input.read_to_end(1));
+            drop((host, client));
+        };
+        timeout(Duration::from_secs(100), exchange).await.unwrap();
+        println!("Passed exchange with {previous} and {next} (friends = {persistent})");
+    }
     ep.close().await;
     println!("Passed authenticated exchange with {previous} and {next}");
 }

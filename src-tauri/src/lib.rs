@@ -387,7 +387,7 @@ fn startup_invite(app: AppHandle) -> Option<String> {
         .ok()
         .flatten()?
         .into_iter()
-        .find(|url| url.scheme() == "nodal" && url.host_str() == Some("join"))
+        .find(|url| url.scheme() == "nodal" && matches!(url.host_str(), Some("join" | "friend")))
         .map(|url| url.to_string())
 }
 
@@ -478,6 +478,7 @@ pub fn run() {
         .plugin(tauri_plugin_deep_link::init())
         .manage(app_state)
         .manage(live::Live::default())
+        .manage(live::friends::Friends::default())
         .setup(|app| {
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
@@ -494,6 +495,12 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            live::friends::friend_identity,
+            live::friends::friends_start,
+            live::friends::friends_stop,
+            live::friends::friend_connect,
+            live::friends::friend_send,
+            live::friends::friend_disconnect,
             live::live_start,
             live::live_send,
             live::live_stop,

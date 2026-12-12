@@ -1,3 +1,4 @@
+import { FriendsNav } from '../../live/FriendsPanel';
 import { APP_VERSION } from './useAppUpdates';
 import React, { useState } from 'react';
 import {
@@ -179,6 +180,7 @@ export function Sidebar({ availableUpdate }: { availableUpdate?: string | null }
             <Clock size={15} />
             <span>Recent Canvases</span>
           </button>
+          <FriendsNav />
         </nav>
 
         {/* Workspace Hierarchy Header */}

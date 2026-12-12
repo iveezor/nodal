@@ -38,9 +38,9 @@ In the film, Codex reads the canvas through Nodal and works on the game through 
 
 ## Work together
 
-Pick a local display name and cursor color the first time you start Nodal. Open a canvas, choose **Share → Create invite link**, and send the link privately to one editor. They can open it in Nodal or paste it into **Home → Join**. See each other’s cursors, edit the same cards and move around independently. The host saves the file on their device.
+Choose a local display name and cursor color. In the sidebar, open **Friends → Enable Friends** and share your friend link privately. Once you’ve connected, open any canvas and choose **Share → Invite** next to your friend. They can accept under **Shared projects**.
 
-Keep the canvas open while sharing. **Stop sharing** expires the link. [Learn how to join, reconnect or export a copy](docs/live.md).
+Each editor keeps a local copy and can work offline. Open the project together to merge edits and see each other’s cursors. For a one-time session, choose **Share → Create temporary link** instead. [Learn how to invite a friend, rejoin or stop sharing](docs/live.md).
 
 ## Run Nodal
 
