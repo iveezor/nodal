@@ -371,9 +371,8 @@ export function SettingsModal() {
                         Connect Your AI Tools via Native Rust MCP
                       </div>
                       <div className="nodal-setting-desc" style={{ marginTop: 4 }}>
-                        Let your AI read canvases, node connections, creator references, and
-                        embedded images with progressive disclosure — up to ~90% fewer tokens
-                        than raw JSON dumps.
+                        Your AI can start with a compact outline of the canvas, then request
+                        the cards and images it needs.
                       </div>
                     </div>
                     <div className="nodal-mcp-hero-actions">
@@ -403,7 +402,7 @@ export function SettingsModal() {
                     <div className="nodal-mcp-savings-banner">
                       <div className="nodal-mcp-savings-metric">
                         <span className="nodal-mcp-savings-pct">
-                          ~{mcpOverview.estimatedSavingsPct}% fewer tokens
+                          ~{mcpOverview.estimatedSavingsPct}% fewer bytes
                         </span>
                         <span className="nodal-mcp-savings-sub">vs raw JSON</span>
                       </div>

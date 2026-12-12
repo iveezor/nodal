@@ -6,7 +6,7 @@ use url::Url;
 
 const MAX_HTML_BYTES: usize = 512 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(4);
-const USER_AGENT: &str = "Mozilla/5.0 (compatible; NodalBot/0.1; +https://github.com/nodal-app/nodal)";
+const USER_AGENT: &str = "Mozilla/5.0 (compatible; NodalBot/0.1; +https://github.com/iveezor/nodal)";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]

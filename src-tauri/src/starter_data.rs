@@ -1059,7 +1059,7 @@ pub fn seed_starter_workspace(root: &Path) -> Result<Vec<PathBuf>, String> {
                 updated_at: now,
                 payload: NodalNodePayload::Text(TextNodeData {
                     title: "Smart Paste & AI MCP Workflow".into(),
-                    body: "Press `Ctrl+V` anywhere on the canvas with an **X account**, **X post**, or **ArtStation** link to auto-create a structured Creator or Post card.\n\nConnect your AI in **Settings → MCP Servers** so it reads this canvas at ~90% fewer tokens.".into(),
+                    body: "Press `Ctrl+V` anywhere on the canvas with an **X account**, **X post**, or **ArtStation** link to auto-create a structured Creator or Post card.\n\nConnect your AI in **Settings → MCP Servers** to share the canvas outline first and let it request individual cards as needed.".into(),
                     tags: vec!["workflow".into(), "mcp".into()],
                 }),
             },

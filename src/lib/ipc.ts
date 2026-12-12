@@ -1319,7 +1319,7 @@ function createStarterWorkspaceState(): BrowserWorkspaceState {
         updatedAt: t1,
         data: {
           title: 'Smart Capture & MCP Workflow',
-          body: '# Instant Reference Capture\n\n- Paste any `x.com/<user>` or `artstation.com/<artist>` URL with **Ctrl+V** to create a Creator card\n- Paste any X post or ArtStation artwork URL for a **Post** card with media gallery\n- Connect your AI in **Settings → MCP Servers** to read notes, graphs, and images at ~90% fewer tokens',
+          body: '# Instant Reference Capture\n\n- Paste any `x.com/<user>` or `artstation.com/<artist>` URL with **Ctrl+V** to create a Creator card\n- Paste any X post or ArtStation artwork URL for a **Post** card with media gallery\n- Connect your AI in **Settings → MCP Servers** to share the canvas outline first and let it request individual cards as needed',
           tags: ['workflow', 'mcp'],
         },
       },
