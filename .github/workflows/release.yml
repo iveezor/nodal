@@ -45,7 +45,7 @@ jobs:
             jq -e '.isDraft and .targetCommitish == env.GITHUB_SHA' release.json
           else
             gh release create "$TAG" --target "$GITHUB_SHA" --draft --title "Nodal $TAG" \
-              --notes "Choose the installer for your platform. Save your canvases and close Nodal before installing. Windows users can use Setup.exe or MSI. On macOS, choose the Apple Silicon or Intel DMG. On Linux, choose the AppImage or Debian package."
+              --notes "Choose the installer for your platform. Save your canvases and close Nodal before installing. Windows users can use Setup.exe or MSI. On macOS, choose the Apple Silicon or Intel DMG. The Mac app is ad-hoc signed and has no Apple notarization. macOS may still block it. See SECURITY.md for details. On Linux, choose the AppImage or Debian package."
             gh release view "$TAG" --json apiUrl > release.json
           fi
           id=$(jq -r '.apiUrl | split("/") | last' release.json)
@@ -61,8 +61,10 @@ jobs:
         include:
           - platform: macos-latest
             args: '--target aarch64-apple-darwin'
+            mac_arch: aarch64
             label: macOS Apple Silicon (DMG)
-          - platform: macos-latest
+          - platform: macos-26-intel
+            mac_arch: x64
             args: '--target x86_64-apple-darwin'
             label: macOS Intel (DMG)
           - platform: ubuntu-22.04
@@ -98,7 +100,7 @@ jobs:
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ matrix.mac_arch && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - name: Cache Cargo artifacts
         uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -146,6 +148,15 @@ jobs:
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
+
+      - name: Verify downloaded Mac signatures and startup
+        if: runner.os == 'macOS'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.prepare.outputs.release_id }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          MAC_ARCH: ${{ matrix.mac_arch }}
+        run: bash packaging/macos/verify-release.sh
 
   publish:
     name: Publish only complete, current main builds

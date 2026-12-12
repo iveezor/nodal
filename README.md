@@ -40,7 +40,7 @@ In the film, Codex reads the canvas through Nodal and works on the game through 
 
 [Download the latest desktop release](https://github.com/iveezor/nodal/releases/latest) for Windows, macOS or Linux. Already have a copy without an **Updates** tab? Install the new version once. After that, Nodal checks at launch and hourly. Choose **Settings → Updates** to check manually, turn off automatic checks or get a newer installer. Save your work and close Nodal before installing.
 
-No GitHub account is needed to check for public updates. Download **Setup.exe** or **MSI** for Windows x64, the **aarch64 DMG** for Apple Silicon or **x64 DMG** for Intel Macs, and the **AppImage** or **deb** for Linux x64. The current builds are unsigned. See [release checks and data access](SECURITY.md) before installing or connecting an AI client.
+No GitHub account is needed to check for public updates. Download **Setup.exe** or **MSI** for Windows x64, the **aarch64 DMG** for Apple Silicon or **x64 DMG** for Intel Macs, and the **AppImage** or **deb** for Linux x64. The Windows installers are unsigned. The Mac app uses an ad hoc signature and has no Apple notarization. If macOS reports that Nodal is damaged, stop and [check the download](SECURITY.md#macos). See [release checks and data access](SECURITY.md) before installing or connecting an AI client.
 
 ### Build from source
 

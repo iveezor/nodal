@@ -70,4 +70,6 @@ The [CI workflow](.github/workflows/ci.yml) checks the frontend and runs Rust jo
 
 The workflow publishes a main build only if the commit is still current and all six installer files are present. A failed build stays in draft. Rerun failed jobs for that commit to finish the draft. The workflow records GitHub’s SHA-256 digests in `SHA256SUMS.txt` and verifies the current commit again before publication. The desktop checker ignores incomplete drafts and prereleases and compares stable versions for the current platform. Downloads open on GitHub, and the user runs the installer. Never bundle a repository access token.
 
+Each Mac job runs on the matching architecture. [The Mac release check](packaging/macos/verify-release.sh) downloads the draft DMG and app archive, checks their hashes, mounts the disk image and verifies the bundle and nested executables with codesign. It also starts the copied desktop executable and checks the MCP helper version. These tests cover package integrity and startup. They do not simulate a browser download or certify Gatekeeper acceptance. A verified public distribution needs [Developer ID signing and Apple notarization](https://v2.tauri.app/distribute/sign/macos/).
+
 Contributions use the project’s [MIT license](LICENSE).

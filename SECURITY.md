@@ -16,6 +16,14 @@ Each new release includes `SHA256SUMS.txt`. Compare the value for your exact fil
 
 **Settings → Updates** controls automatic checks. They request public release metadata from GitHub at startup and about once an hour. Nodal compares versions on your device. It does not send your canvas contents or silently install updates.
 
+## macOS
+
+Use the [latest release](https://github.com/iveezor/nodal/releases/latest). In **Apple menu → About This Mac**, choose the **aarch64** DMG for an Apple silicon chip or the **x64** DMG for an Intel processor. Copy Nodal into Applications and eject the disk image before opening the app.
+
+If macOS reports that Nodal is damaged, stop. The v0.3.7 Mac bundles lacked a complete app signature. Replace older downloads with a fresh DMG from the latest release and check its SHA-256 digest against that release’s checksum file. Keep your workspace and canvases. If the digest differs or the damaged alert persists, do not run that copy. [Report the issue](https://github.com/iveezor/nodal/issues/new) with your macOS version, Mac chip, installer filename and exact alert.
+
+New builds use [ad hoc signatures](https://v2.tauri.app/distribute/sign/macos/#ad-hoc-signing) on the app and its MCP helper. These allow integrity checks but do not establish a verified developer identity. Apple has not notarized the app. macOS may still block the download or show a separate unverified developer warning. See [Apple’s explanation of Mac app alerts](https://support.apple.com/en-us/102445). Keep Gatekeeper enabled.
+
 ## What can leave your device
 
 - **Workspace files** live in your chosen folder. A shared `.nodal` file can include notes, links, code, and full embedded images. Review it before sharing. Keep a backup of important work.
