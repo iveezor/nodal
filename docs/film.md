@@ -23,3 +23,5 @@ The film follows one blue crystal from the reference board to a playable pickup.
 The crystal, island course, 3D animation and original score were made for Nodal. The [example canvas](../examples/Sky%20Islands.nodal) includes the artwork and a short Luau module.
 
 The film uses Inter, Inter Display and JetBrains Mono. Interface symbols include [Lucide](media/lucide-license.txt) and [Lobe Icons](media/lobe-icons-license.txt). Client and Studio marks belong to their respective owners and identify the tools shown in the workflow.
+
+The desktop interface bundles the Latin variable fonts Inter and JetBrains Mono through Fontsource. See the [Inter](../public/fonts/inter-variable-LICENSE.txt), [Inter Display](../public/fonts/Inter-LICENSE.txt) and [JetBrains Mono](../public/fonts/jetbrains-mono-variable-LICENSE.txt) licenses.

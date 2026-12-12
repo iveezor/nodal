@@ -269,6 +269,30 @@ fn export_canvas_copy(
         .export_canvas_copy(source_path, dest_path, document, assets)
 }
 
+// HTML drop events provide file bytes, not a native path. Decode with the
+// same validation and copy-on-import semantics as the file picker.
+#[tauri::command]
+fn import_canvas_bytes(
+    state: State<'_, AppState>,
+    request: tauri::ipc::Request<'_>,
+) -> Result<CreateCanvasResult, String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("Expected a .nodal file.".into());
+    };
+    let header = request.headers().get("x-nodal-import")
+        .ok_or("Missing canvas name.")?;
+    let params = url::form_urlencoded::parse(header.as_bytes())
+        .collect::<std::collections::HashMap<_, _>>();
+    let name = params.get("name").ok_or("Missing canvas name.")?;
+    let decoded = nodal_format::decode_nodal_bytes(bytes)?;
+    state.workspace.import_decoded(
+        std::path::Path::new(name.as_ref()),
+        decoded,
+        params.get("folder").map(|s| s.to_string()),
+        state.peek_pending_open_file(),
+    )
+}
+
 #[tauri::command]
 fn import_canvas_file(
     state: State<'_, AppState>,
@@ -451,6 +475,7 @@ pub fn run() {
             save_canvas,
             export_canvas_copy,
             import_canvas_file,
+            import_canvas_bytes,
             fetch_link_metadata,
             import_social_url,
             mcp_scan_clients,

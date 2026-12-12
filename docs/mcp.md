@@ -41,7 +41,7 @@ Under **Settings → MCP Servers → Token Efficiency & Permissions**, each swit
 | Read Embedded Images | On | Request artwork separately, with a default raster size of 768 px on the longest side |
 | Allow AI Write-Back | Off | Save notes, move and resize cards, and add connections |
 
-Pinning sets a default. A client can also request other accessible `.nodal` files by absolute path, including files outside the workspace. Your AI client may send tool results to its model provider.
+Pinning sets the default canvas. A connected client can still request other boards in the workspace. An external file needs an explicit pin in Nodal before MCP can open it. Pins are shared across clients. Your AI client may send tool results to its model provider. Use a separate workspace if you only want to share a subset of boards.
 
 To try one edit, enable **Allow AI Write-Back** on the settings panel.
 

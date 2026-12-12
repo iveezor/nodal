@@ -145,7 +145,7 @@ fn fallback_metadata(parsed: &Url, is_twitter: bool, handle: Option<String>) -> 
 
     let path_hint = parsed
         .path_segments()
-        .and_then(|segs| segs.filter(|s| !s.is_empty()).last())
+        .and_then(|mut segs| segs.rfind(|s| !s.is_empty()))
         .map(|seg| seg.replace(['-', '_'], " "));
 
     let title = match path_hint {

@@ -152,6 +152,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: v${{ needs.prepare.outputs.version }}
+          RELEASE_ID: ${{ needs.prepare.outputs.release_id }}
         run: |
           test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
           gh release view "$TAG" --json assets --jq '.assets[].name' > files.txt
@@ -161,4 +162,14 @@ jobs:
           grep -Ei 'setup\.exe$' files.txt
           grep -Ei '(aarch64|arm64)\.dmg$' files.txt
           grep -Ei '(x64|x86_64)\.dmg$' files.txt
+          gh api "repos/$GH_REPO/releases/$RELEASE_ID/assets?per_page=100" > assets.json
+          jq -er '
+            map(select(.name != "SHA256SUMS.txt"))
+            | if length >= 6 and all(.[]; .size > 0 and .state == "uploaded"
+                and (.digest | test("^sha256:[a-f0-9]{64}$")))
+              then sort_by(.name)[] | .digest[7:] + "  " + .name
+              else error("Missing release asset or checksum") end
+          ' assets.json > SHA256SUMS.txt
+          gh release upload "$TAG" SHA256SUMS.txt --clobber
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
           gh release edit "$TAG" --draft=false --latest

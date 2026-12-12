@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import React, {
   forwardRef,
   useCallback,
@@ -118,7 +119,8 @@ export interface CanvasWorkspaceHandle {
   toggleSnap: () => void;
   undo: () => void;
   redo: () => void;
-  saveNow: () => Promise<void>;
+  saveNow: () => Promise<boolean>;
+  saveIfDirty: () => Promise<boolean> | undefined;
   getSnapshot: () => { document: NodalDocument; assets: NodalAssetMap };
 }
 
@@ -128,7 +130,7 @@ export interface CanvasWorkspaceProps {
   onSave: (
     document: NodalDocument,
     assets: NodalAssetMap,
-  ) => Promise<void> | void;
+  ) => Promise<boolean | void> | void;
   onDocumentChange?: (document: NodalDocument, assets: NodalAssetMap) => void;
   onDirtyChange?: (isDirty: boolean) => void;
   onOpenLightbox: (image: LightboxImage) => void;
@@ -408,10 +410,25 @@ export const CanvasWorkspace = forwardRef<
       window.clearTimeout(autosaveTimerRef.current);
       autosaveTimerRef.current = null;
     }
-    const { document: doc, assets } = stateRef.current;
-    await onSaveRef.current(doc, assets);
+    const { document: doc, assets, revision } = stateRef.current;
+    const saved = await onSaveRef.current(doc, assets);
+    if (saved === false) return false;
+    // A slow write must never mark a later edit as saved.
+    if (stateRef.current.revision !== revision) {
+      onDirtyChangeRef.current?.(true);
+      return false;
+    }
     dispatch({ type: 'MARK_SAVED', updatedAt: new Date().toISOString() });
+    return true;
   }, []);
+
+  const saveIfDirty = useCallback(() => {
+    // Inline editors commit their drafts on blur, including on a native close.
+    if (containerRef.current?.contains(document.activeElement) && isEditableElementFocused()) {
+      flushSync(blurActiveEditable);
+    }
+    return stateRef.current.isDirty ? saveNow() : undefined;
+  }, [saveNow]);
 
   useEffect(() => {
     if (!state.isDirty || state.revision === 0) return;
@@ -740,6 +757,7 @@ export const CanvasWorkspace = forwardRef<
       undo: () => dispatch({ type: 'UNDO' }),
       redo: () => dispatch({ type: 'REDO' }),
       saveNow,
+      saveIfDirty,
       getSnapshot: () => ({
         document: stateRef.current.document,
         assets: stateRef.current.assets,
@@ -753,6 +771,7 @@ export const CanvasWorkspace = forwardRef<
       resetZoom,
       zoomStep,
       saveNow,
+      saveIfDirty,
     ],
   );
 
@@ -1037,8 +1056,8 @@ export const CanvasWorkspace = forwardRef<
 
       if (mod && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        void saveNow().then(() => {
-          onNotifyRef.current?.({ title: 'Canvas saved', variant: 'success' });
+        void saveNow().then(saved => {
+          if (saved) onNotifyRef.current?.({ title: 'Canvas saved', variant: 'success' });
         });
         return;
       }

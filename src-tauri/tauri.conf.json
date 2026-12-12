@@ -21,11 +21,37 @@
         "resizable": true,
         "decorations": false,
         "fullscreen": false,
-        "center": true
+        "center": true,
+        "dragDropEnabled": false
       }
     ],
     "security": {
-      "csp": null
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "font-src": "'self'",
+        "img-src": "'self' data: blob: https: http:",
+        "media-src": "'self' data: blob: https: http:",
+        "connect-src": "'self' ipc: http://ipc.localhost https://ipc.localhost",
+        "object-src": "'none'",
+        "base-uri": "'none'",
+        "form-action": "'none'",
+        "frame-src": "'none'"
+      },
+      "devCsp": {
+        "default-src": "'self'",
+        "script-src": "'self' 'unsafe-inline'",
+        "style-src": "'self' 'unsafe-inline'",
+        "font-src": "'self'",
+        "img-src": "'self' data: blob: https: http:",
+        "media-src": "'self' data: blob: https: http:",
+        "connect-src": "'self' ipc: http://ipc.localhost https://ipc.localhost ws: wss:",
+        "object-src": "'none'",
+        "base-uri": "'none'",
+        "form-action": "'none'",
+        "frame-src": "'none'"
+      }
     }
   },
   "bundle": {
@@ -43,7 +69,9 @@
     "longDescription": "Nodal is an open-source cross-platform desktop app for organizing references, Twitter/X creator links, icons, images, notes, checklists, code snippets, and color palettes inside infinite canvases saved as self-contained .nodal files.",
     "fileAssociations": [
       {
-        "ext": ["nodal"],
+        "ext": [
+          "nodal"
+        ],
         "name": "Nodal Canvas",
         "description": "Nodal Infinite Canvas File",
         "role": "Editor",
@@ -51,7 +79,9 @@
         "mimeType": "application/x-nodal-canvas",
         "exportedType": {
           "identifier": "app.nodal.canvas",
-          "conformsTo": ["public.data"]
+          "conformsTo": [
+            "public.data"
+          ]
         }
       }
     ],

@@ -165,7 +165,7 @@ export interface WorkspaceContextValue {
   renameWorkspaceEntry: (relPath: string, newName: string) => Promise<void>;
   deleteWorkspaceEntry: (relPath: string) => Promise<void>;
   moveWorkspaceEntry: (sourceRelPath: string, targetFolderRelPath: string) => Promise<void>;
-  saveActiveCanvas: (document: NodalDocument, assets: NodalAssetMap) => Promise<void>;
+  saveActiveCanvas: (document: NodalDocument, assets: NodalAssetMap) => Promise<boolean>;
   exportActiveCanvas: (
     overrideDocument?: NodalDocument,
     overrideAssets?: NodalAssetMap,
@@ -235,7 +235,10 @@ function deriveCanvasTitleFromUrl(rawUrl: string): string {
   return 'Reference Board';
 }
 
-export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
+export function WorkspaceProvider({ children, beforeLeave }: {
+  children: React.ReactNode;
+  beforeLeave?: () => Promise<boolean> | undefined;
+}) {
   const [tree, setTree] = useState<WorkspaceTree | null>(null);
   const [loadingTree, setLoadingTree] = useState(true);
   const [view, setView] = useState<AppView>('home');
@@ -403,10 +406,12 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const goHome = useCallback((section: 'overview' | 'recent' = 'overview') => {
+  const goHome = useCallback(async (section: 'overview' | 'recent' = 'overview') => {
+    const pending = beforeLeave?.();
+    if (pending && !(await pending)) return;
     setHomeSectionFocus(section);
     setView('home');
-  }, []);
+  }, [beforeLeave]);
 
   const openSettings = useCallback((tab: SettingsTab = 'appearance') => {
     setSettingsTab(tab);
@@ -625,6 +630,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   const openCanvasByPath = useCallback(
     async (filePath: string) => {
+      if ((await beforeLeave?.()) === false) return;
       setLoadingCanvas(true);
       try {
         const loaded = await openCanvas(filePath);
@@ -650,7 +656,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         setLoadingCanvas(false);
       }
     },
-    [expandFolder, pushToast],
+    [beforeLeave, expandFolder, pushToast],
   );
 
   // Initial load + startup .nodal file + live OS file-open listener + background MCP status
@@ -783,6 +789,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       template: CanvasTemplateId = 'blank',
     ): Promise<LoadedCanvas | null> => {
       try {
+        if ((await beforeLeave?.()) === false) return null;
         const res = await createCanvas(parentRelPath, name, template);
         setTree(res.tree);
         if (parentRelPath) expandFolder(parentRelPath);
@@ -805,7 +812,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         return null;
       }
     },
-    [expandFolder, pushToast],
+    [beforeLeave, expandFolder, pushToast],
   );
 
   const quickImportUrlFromHome = useCallback(
@@ -943,13 +950,15 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const saveActiveCanvas = useCallback(
     async (document: NodalDocument, assets: NodalAssetMap) => {
       const current = activeCanvasRef.current;
-      if (!current) return;
+      if (!current) return false;
+      let saved = false;
       await enqueueWrite(async () => {
         if (activeCanvasRef.current !== current) return;
         setSaveStatus('saving');
         try {
           await saveCanvas(current.path, document, assets);
           if (activeCanvasRef.current !== current) return;
+          saved = true;
           setSaveStatus('saved');
           void getWorkspaceTree()
             .then((nextTree) => { if (activeCanvasRef.current === current) setTree(nextTree); })
@@ -963,6 +972,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           });
         }
       });
+      return saved;
     },
     [enqueueWrite, pushToast],
   );
@@ -1018,6 +1028,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       try {
         const picked = await openNodalFileDialog();
         if (!picked) return;
+        if ((await beforeLeave?.()) === false) return;
         const res = await importCanvasFile(picked, targetFolderRelPath);
         setTree(res.tree);
         if (targetFolderRelPath) expandFolder(targetFolderRelPath);
@@ -1039,12 +1050,13 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         });
       }
     },
-    [expandFolder, pushToast],
+    [beforeLeave, expandFolder, pushToast],
   );
 
   const importDroppedNodalFile = useCallback(
     async (file: File, targetFolderRelPath = '') => {
       try {
+        if ((await beforeLeave?.()) === false) return;
         const buffer = await file.arrayBuffer();
         const res = await importNodalBinaryBytes(
           file.name,
@@ -1070,7 +1082,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         });
       }
     },
-    [expandFolder, pushToast],
+    [beforeLeave, expandFolder, pushToast],
   );
 
   const changeWorkspaceRoot = useCallback(
@@ -1082,6 +1094,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           if (!picked) return;
           nextPath = picked;
         }
+        if ((await beforeLeave?.()) === false) return;
         const nextTree = await setWorkspaceRoot(nextPath);
         setTree(nextTree);
         setExpandedFolders(collectInitialExpandedFolders(nextTree.entries));
@@ -1103,7 +1116,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         });
       }
     },
-    [pushToast, refreshMcpOverview],
+    [beforeLeave, pushToast, refreshMcpOverview],
   );
 
   const value: WorkspaceContextValue = {

@@ -288,7 +288,7 @@ export function SettingsModal({ updates }: { updates: AppUpdates }) {
                     <div className="nodal-setting-label">Nodal {APP_VERSION}</div>
                     <div className="nodal-setting-desc" role="status">
                       {updates.status === 'checking' ? 'Checking GitHub for updates…' :
-                        updates.status === 'access' ? 'Private releases need repository access. Sign in with GitHub CLI for automatic checks, or open GitHub in your browser.' :
+                        updates.status === 'access' ? 'GitHub could not find the release page. Try again later or view releases in your browser.' :
                         updates.status === 'offline' ? 'Could not reach GitHub. Check your connection and try again.' :
                         updates.available ? `Version ${updates.available} is ready to download.` :
                         updates.status === 'complete' ? 'No newer installer is available for this device.' :

@@ -2193,6 +2193,12 @@ export async function importNodalBinaryBytes(
   bytes: Uint8Array,
   targetFolderRelPath = '',
 ): Promise<CreateCanvasResult> {
+  if (isTauriRuntime()) {
+    const metadata = new URLSearchParams({ name: fileName, folder: targetFolderRelPath });
+    return invoke<CreateCanvasResult>('import_canvas_bytes', bytes, {
+      headers: { 'x-nodal-import': metadata.toString() },
+    });
+  }
   const decoded = decodeNodalBinary(bytes);
   const virtualKey = `external://${ensureNodalExtension(fileName)}`;
   pendingBrowserFiles.set(virtualKey, {

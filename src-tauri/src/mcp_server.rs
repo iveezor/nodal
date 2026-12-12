@@ -6,8 +6,7 @@ use crate::mcp_clients::{
 use crate::nodal_format::{
     read_nodal_file, write_nodal_file_atomic, CodeLanguage, CreatorNodeData, EdgeStyle,
     NodalDocument, NodalEdge, NodalNode, NodalNodePayload, NodeAccent, PortSide,
-    SocialAttachment, SocialAttachmentKind, TextNodeData, NODAL_FORMAT_MAJOR, NODAL_FORMAT_MINOR,
-    NODAL_HEADER_LEN, NODAL_MAGIC_PREFIX,
+    SocialAttachment, SocialAttachmentKind, TextNodeData, read_nodal_manifest_only,
 };
 use crate::starter_data::now_iso;
 use crate::workspace::{compute_rel_path, is_nodal_path};
@@ -24,7 +23,6 @@ use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
 pub const MCP_PROTOCOL_VERSION: &str = "2024-11-05";
-const MAX_MANIFEST_BYTES: usize = 64 * 1024 * 1024;
 const MAX_AI_EVENTS_LOG_BYTES: u64 = 256 * 1024; // 256 KiB auto-rotation cap
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -75,7 +73,7 @@ pub enum AiChoreographyOp {
     },
     #[serde(rename_all = "camelCase")]
     Create {
-        node: NodalNode,
+        node: Box<NodalNode>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         label: Option<String>,
     },
@@ -461,9 +459,7 @@ fn handle_jsonrpc_line(line: &str, paths: &McpRuntimePaths) -> Option<Value> {
 
     // Notifications without an `id` never produce a JSON-RPC response.
     if id.is_none() || method.starts_with("notifications/") {
-        if id.is_none() {
-            return None;
-        }
+        id.as_ref()?;
         return Some(jsonrpc_ok(id.unwrap(), json!({})));
     }
     let req_id = id.unwrap();
@@ -933,53 +929,6 @@ fn handle_resources_read(
 // Fast Manifest-Only Workspace Scanner & Canvas Resolver
 // ============================================================================
 
-/// Validates the `.nodal` binary header and CRC32 and parses ONLY the JSON manifest
-/// (skipping embedded binary assets so indexing/outlining/searching is instantaneous).
-fn read_nodal_manifest_only(path: &Path) -> Result<NodalDocument, String> {
-    let bytes = fs::read(path)
-        .map_err(|e| format!("Failed to read .nodal file {}: {e}", path.display()))?;
-    let min_len = NODAL_HEADER_LEN + 4 + 4 + 4;
-    if bytes.len() < min_len {
-        return Err("Invalid .nodal file: truncated.".to_string());
-    }
-    if &bytes[..5] != NODAL_MAGIC_PREFIX {
-        return Err("Invalid .nodal file: unrecognized magic header.".to_string());
-    }
-    if bytes[5] != NODAL_FORMAT_MAJOR || bytes[6] != NODAL_FORMAT_MINOR {
-        return Err(format!(
-            "Unsupported .nodal version {}.{}",
-            bytes[5], bytes[6]
-        ));
-    }
-    let payload_end = bytes.len() - 4;
-    let expected_crc = u32::from_le_bytes([
-        bytes[payload_end],
-        bytes[payload_end + 1],
-        bytes[payload_end + 2],
-        bytes[payload_end + 3],
-    ]);
-    let actual_crc = crc32fast::hash(&bytes[..payload_end]);
-    if expected_crc != actual_crc {
-        return Err("Corrupted .nodal file: CRC32 mismatch.".to_string());
-    }
-
-    let manifest_len = u32::from_le_bytes([
-        bytes[NODAL_HEADER_LEN],
-        bytes[NODAL_HEADER_LEN + 1],
-        bytes[NODAL_HEADER_LEN + 2],
-        bytes[NODAL_HEADER_LEN + 3],
-    ]) as usize;
-    let manifest_start = NODAL_HEADER_LEN + 4;
-    let manifest_end = manifest_start
-        .checked_add(manifest_len)
-        .ok_or_else(|| "Invalid .nodal manifest length.".to_string())?;
-    if manifest_len > MAX_MANIFEST_BYTES || manifest_end > payload_end {
-        return Err("Invalid .nodal manifest bounds.".to_string());
-    }
-    serde_json::from_slice::<NodalDocument>(&bytes[manifest_start..manifest_end])
-        .map_err(|e| format!("Corrupted .nodal manifest JSON: {e}"))
-}
-
 fn scan_workspace_canvases(workspace_root: &Path) -> Result<Vec<CanvasFileInfo>, String> {
     if !workspace_root.exists() {
         return Ok(Vec::new());
@@ -989,7 +938,7 @@ fn scan_workspace_canvases(workspace_root: &Path) -> Result<Vec<CanvasFileInfo>,
         .unwrap_or_else(|_| workspace_root.to_path_buf());
     let mut results = Vec::new();
     walk_canvases(&canon_root, &canon_root, &mut results)?;
-    results.sort_by(|a, b| a.rel_path.to_lowercase().cmp(&b.rel_path.to_lowercase()));
+    results.sort_by_key(|a| a.rel_path.to_lowercase());
     Ok(results)
 }
 
@@ -1009,12 +958,7 @@ fn walk_canvases(root: &Path, dir: &Path, out: &mut Vec<CanvasFileInfo>) -> Resu
             continue;
         };
         if ft.is_symlink() {
-            let Ok(canon) = path.canonicalize() else {
-                continue;
-            };
-            if !canon.starts_with(root) {
-                continue;
-            }
+            continue;
         }
 
         if path.is_dir() {
@@ -1127,8 +1071,17 @@ fn resolve_target_canvas(
 
     // Fast path: direct absolute `.nodal` file path (works for pinned & external canvases)
     let candidate_pb = PathBuf::from(query_owned.trim_start_matches('★').trim());
-    if candidate_pb.is_absolute() && candidate_pb.is_file() && is_nodal_path(&candidate_pb) {
-        let canon = candidate_pb.canonicalize().unwrap_or(candidate_pb);
+    if candidate_pb.is_absolute() {
+        let denied = "Choose a workspace canvas or explicitly pin this file in Nodal.";
+        let canon = candidate_pb.canonicalize().map_err(|_| denied)?;
+        let inside = paths.workspace_root.canonicalize().is_ok_and(|root| canon.starts_with(root));
+        // Compare real paths without case folding or matching only a basename.
+        let pinned = || get_active_canvas_links_at(&paths.active_canvas_path).iter().any(|link| {
+            Path::new(&link.canvas_path).canonicalize().is_ok_and(|path| path == canon)
+        });
+        if !is_nodal_path(&canon) || (!inside && !pinned()) || !canon.is_file() {
+            return Err(denied.into());
+        }
         let document = read_nodal_manifest_only(&canon)?;
         let rel_path = compute_rel_path(&paths.workspace_root, &canon).unwrap_or_else(|| {
             canon
@@ -2107,7 +2060,7 @@ fn format_node_detail(
             if d.author.is_some() || d.handle.is_some() {
                 let auth = d.author.as_deref().unwrap_or("");
                 let h = d.handle.as_deref().map(format_handle).unwrap_or_default();
-                out.push_str(&format!("\nAuthor: {} {}", auth, h).trim_end());
+                out.push_str(format!("\nAuthor: {} {}", auth, h).trim_end());
             }
             if let Some(site) = &d.site_name {
                 out.push_str(&format!("\nSite: {site}"));
@@ -2786,7 +2739,7 @@ fn snap_coord(val: f64, doc: &NodalDocument) -> f64 {
     }
 }
 
-fn rects_overlap(ax: f64, ay: f64, aw: f64, ah: f64, bx: f64, by: f64, bw: f64, bh: f64) -> bool {
+fn rects_overlap([ax, ay, aw, ah]: [f64; 4], [bx, by, bw, bh]: [f64; 4]) -> bool {
     const PAD: f64 = 16.0;
     ax < bx + bw + PAD && ax + aw + PAD > bx && ay < by + bh + PAD && ay + ah + PAD > by
 }
@@ -2825,7 +2778,7 @@ fn find_clean_note_position(
     for _ in 0..24 {
         let collides = doc.nodes.iter().any(|n| {
             !matches!(n.payload, NodalNodePayload::Group(_))
-                && rects_overlap(x, y, width, height, n.x, n.y, n.width, n.height)
+                && rects_overlap([x, y, width, height], [n.x, n.y, n.width, n.height])
         });
         if !collides {
             break;
@@ -2963,7 +2916,7 @@ fn tool_nodal_write_note(
             AiLiveEventPhase::Op,
             Some(format!("Creating \"{clean_title}\"")),
             Some(AiChoreographyOp::Create {
-                node: created_node,
+                node: Box::new(created_node),
                 label: Some(format!("Created {clean_title}")),
             }),
         ),
@@ -3340,7 +3293,7 @@ fn tool_nodal_arrange(
                 pending_ops.push((
                     status,
                     AiChoreographyOp::Create {
-                        node: new_node,
+                        node: Box::new(new_node),
                         label: custom_label.or_else(|| Some(format!("Created {title}"))),
                     },
                 ));
@@ -4310,6 +4263,25 @@ mod tests {
 
         let read_txt = res[1]["result"]["content"][0]["text"].as_str().unwrap();
         assert!(read_txt.contains("...[truncated at 240 chars"));
+    }
+
+    #[test]
+    fn external_canvas_requires_an_explicit_pin() {
+        let dir = tempdir().unwrap();
+        let ws = dir.path().join("workspace");
+        fs::create_dir(&ws).unwrap();
+        seed_rich_workspace(&ws);
+        let paths = McpRuntimePaths::derived_from_settings(ws.clone(), dir.path().join("settings.json"));
+        let source = ws.join("Creator Bookmarks/Twitter Vector Artists.nodal");
+        let external = dir.path().join("Twitter Vector Artists.nodal");
+        fs::copy(&source, &external).unwrap();
+        let query = external.to_str().unwrap();
+        assert!(resolve_target_canvas(&paths, source.to_str()).is_ok());
+        assert!(resolve_target_canvas(&paths, Some(query)).is_err());
+        crate::mcp_clients::pin_canvas_for_client_at(
+            "antigravity", query, &ws, &paths.active_canvas_path,
+        ).unwrap();
+        assert_eq!(resolve_target_canvas(&paths, None).unwrap().abs_path, external.canonicalize().unwrap());
     }
 
     #[test]

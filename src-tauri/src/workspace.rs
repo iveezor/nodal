@@ -3,7 +3,6 @@ use crate::nodal_format::{
     NodalDocument,
 };
 use crate::starter_data::{create_template_document, now_iso, seed_starter_workspace};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::fs::{self, File};
@@ -194,15 +193,7 @@ impl WorkspaceManager {
             return Err(err);
         }
         if let Err(err) = fs::rename(&tmp_path, &self.config_path) {
-            #[cfg(target_os = "windows")]
-            {
-                if self.config_path.exists() {
-                    let _ = fs::remove_file(&self.config_path);
-                    if fs::rename(&tmp_path, &self.config_path).is_ok() {
-                        return Ok(());
-                    }
-                }
-            }
+            // An unsuccessful replacement must leave the original intact.
             let _ = fs::remove_file(&tmp_path);
             return Err(format!("Failed to persist Nodal config: {err}"));
         }
@@ -375,8 +366,11 @@ impl WorkspaceManager {
         }
 
         if target_abs.is_dir() {
+            check_deletable_folder(&target_abs)?;
             fs::remove_dir_all(&target_abs)
                 .map_err(|e| format!("Failed to delete folder '{}': {e}", clean_rel))?;
+        } else if !is_nodal_path(&target_abs) {
+            return Err("Only .nodal canvases can be deleted.".into());
         } else {
             fs::remove_file(&target_abs)
                 .map_err(|e| format!("Failed to delete file '{}': {e}", clean_rel))?;
@@ -622,9 +616,6 @@ impl WorkspaceManager {
         target_folder_rel_path: Option<String>,
         pending_open_file: Option<String>,
     ) -> Result<CreateCanvasResult, String> {
-        let mut config = self.load_config();
-        let root = self.ensure_workspace_ready(&mut config)?;
-
         let source = PathBuf::from(source_path.trim());
         if !source.is_file() {
             return Err(format!(
@@ -632,8 +623,19 @@ impl WorkspaceManager {
                 source.display()
             ));
         }
-        let mut decoded = read_nodal_file(&source)?;
+        let decoded = read_nodal_file(&source)?;
+        self.import_decoded(&source, decoded, target_folder_rel_path, pending_open_file)
+    }
 
+    pub(crate) fn import_decoded(
+        &self,
+        source: &Path,
+        mut decoded: crate::nodal_format::DecodedNodalFile,
+        target_folder_rel_path: Option<String>,
+        pending_open_file: Option<String>,
+    ) -> Result<CreateCanvasResult, String> {
+        let mut config = self.load_config();
+        let root = self.ensure_workspace_ready(&mut config)?;
         let target_rel = target_folder_rel_path.unwrap_or_default();
         let (target_dir_abs, _) = resolve_within_workspace(&root, &target_rel, false)?;
         fs::create_dir_all(&target_dir_abs)
@@ -721,6 +723,24 @@ fn build_workspace_tree(
     })
 }
 
+// The sidebar hides dotfiles, links and non-canvas files. Never erase those
+// as a side effect of deleting a visible folder.
+fn check_deletable_folder(dir: &Path) -> Result<(), String> {
+    for item in fs::read_dir(dir).map_err(|e| e.to_string())? {
+        let item = item.map_err(|e| e.to_string())?;
+        let kind = item.file_type().map_err(|e| e.to_string())?;
+        if item.file_name().to_string_lossy().starts_with('.')
+            || !(kind.is_dir() || (kind.is_file() && is_nodal_path(&item.path())))
+        {
+            return Err("This folder contains files hidden from Nodal. Move them in your file manager before deleting it.".into());
+        }
+        if kind.is_dir() {
+            check_deletable_folder(&item.path())?;
+        }
+    }
+    Ok(())
+}
+
 fn scan_directory(
     root: &Path,
     dir: &Path,
@@ -743,14 +763,9 @@ fn scan_directory(
         let Ok(file_type) = entry.file_type() else {
             continue;
         };
-        // Skip symlinks that escape the workspace root
+        // A workspace link can point back to an ancestor or alias another item.
         if file_type.is_symlink() {
-            let Ok(canon) = path.canonicalize() else {
-                continue;
-            };
-            if !canon.starts_with(root) {
-                continue;
-            }
+            continue;
         }
 
         let Some(rel_path) = compute_rel_path(root, &path) else {
@@ -798,8 +813,8 @@ fn scan_directory(
         }
     }
 
-    folders.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
-    files.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    folders.sort_by_key(|a| a.name.to_lowercase());
+    files.sort_by_key(|a| a.name.to_lowercase());
     folders.extend(files);
     Ok(folders)
 }
@@ -840,10 +855,7 @@ fn folder_label_for_rel(rel_path: &str) -> String {
 fn file_modified_iso(path: &Path) -> String {
     fs::metadata(path)
         .and_then(|m| m.modified())
-        .map(|st| {
-            let dt: DateTime<Utc> = st.into();
-            dt.to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
-        })
+        .map(crate::starter_data::timestamp_iso)
         .unwrap_or_else(|_| now_iso())
 }
 
@@ -987,6 +999,9 @@ pub fn resolve_within_workspace(
     let mut target = canon_root.clone();
     for seg in &segments {
         target.push(seg);
+        if target.is_symlink() {
+            return Err("Workspace operations do not follow symbolic links.".into());
+        }
     }
 
     if must_exist {
@@ -1137,6 +1152,34 @@ mod tests {
         assert!(mgr
             .move_entry("Roblox Development".into(), "Roblox Development/Sub".into(), None)
             .is_err());
+    }
+
+    #[test]
+    fn deletion_leaves_unlisted_files_and_their_folder_intact() {
+        let (dir, mgr) = test_manager();
+        mgr.get_workspace_tree(None).unwrap();
+        let nested = dir.path().join("workspace/Notes/Subfolder");
+        fs::create_dir_all(&nested).unwrap();
+        for name in ["reference.png", ".hidden"] {
+            let file = nested.join(name);
+            fs::write(&file, b"retain").unwrap();
+            assert!(mgr.delete_entry("Notes".into(), None).is_err());
+            assert_eq!(fs::read(&file).unwrap(), b"retain");
+            fs::remove_file(file).unwrap();
+        }
+        mgr.delete_entry("Notes".into(), None).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn sidebar_ignores_directory_aliases_and_refuses_to_delete_through_them() {
+        let (dir, mgr) = test_manager();
+        mgr.get_workspace_tree(None).unwrap();
+        let root = dir.path().join("workspace");
+        std::os::unix::fs::symlink(&root, root.join("Alias")).unwrap();
+        assert!(mgr.get_workspace_tree(None).unwrap().entries.iter().all(|e| e.name != "Alias"));
+        assert!(mgr.delete_entry("Alias".into(), None).is_err());
+        assert!(root.exists());
     }
 
     #[test]

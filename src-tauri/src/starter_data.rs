@@ -6,7 +6,7 @@ use crate::nodal_format::{
     PaletteNodeData, PaletteSwatch, PortSide, PostNodeData, SocialAttachment, SocialAttachmentKind,
     SocialPlatform, TextNodeData, ViewportState,
 };
-use chrono::Utc;
+use time::{macros::format_description, OffsetDateTime};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use uuid::Uuid;
@@ -117,8 +117,15 @@ const STARTER_ARTSTATION_HERO_SVG: &str = r##"<svg xmlns="http://www.w3.org/2000
   <text x="44" y="76" fill="#9AA0A6" font-family="Inter, sans-serif" font-size="12">ArtStation Reference • Clean bevel shading &amp; 3-band cliff palette</text>
 </svg>"##;
 
+pub(crate) fn timestamp_iso(stamp: std::time::SystemTime) -> String {
+    let value: OffsetDateTime = stamp.into();
+    value.format(format_description!(
+        "[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond digits:3]Z"
+    )).expect("UTC timestamp contains all requested fields")
+}
+
 pub fn now_iso() -> String {
-    Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+    timestamp_iso(std::time::SystemTime::now())
 }
 
 fn gen_id(prefix: &str) -> String {

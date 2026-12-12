@@ -840,15 +840,7 @@ fn write_string_atomic(path: &Path, content: &str) -> Result<(), String> {
     }
 
     if let Err(err) = fs::rename(&tmp_path, path) {
-        #[cfg(target_os = "windows")]
-        {
-            if path.exists() {
-                let _ = fs::remove_file(path);
-                if fs::rename(&tmp_path, path).is_ok() {
-                    return Ok(());
-                }
-            }
-        }
+        // An unsuccessful replacement must leave the original intact.
         let _ = fs::remove_file(&tmp_path);
         return Err(format!("Failed to write {}: {err}", path.display()));
     }

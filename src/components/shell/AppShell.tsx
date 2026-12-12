@@ -43,8 +43,8 @@ export function AppShell({ canvasRef, children }: AppShellProps) {
 
   const handleSaveNow = useCallback(() => {
     if (view === 'canvas' && canvasRef.current) {
-      void canvasRef.current.saveNow().then(() => {
-        pushToast({ title: 'Canvas saved', variant: 'success' });
+      void canvasRef.current.saveNow().then(saved => {
+        if (saved) pushToast({ title: 'Canvas saved', variant: 'success' });
       });
     }
   }, [canvasRef, pushToast, view]);

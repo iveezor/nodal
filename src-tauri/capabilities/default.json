@@ -14,7 +14,7 @@
     "core:window:allow-is-fullscreen",
     "core:window:allow-close",
     "core:window:allow-start-dragging",
-    "dialog:default",
-    "opener:default"
+    "core:window:allow-destroy",
+    "dialog:allow-save"
   ]
 }

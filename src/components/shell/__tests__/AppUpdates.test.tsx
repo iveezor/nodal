@@ -31,7 +31,7 @@ describe('App updates', () => {
     expect(openExternalUrl).toHaveBeenCalledWith('https://github.com/iveezor/nodal/releases/tag/v0.3.9');
   });
 
-  it('preserves opt-out, allows a manual check and distinguishes private access from offline', async () => {
+  it('preserves opt-out, allows a manual check and distinguishes missing releases from offline', async () => {
     const first = renderHook(() => useAppUpdates());
     act(() => first.result.current.setAutomatic(false));
     first.unmount();

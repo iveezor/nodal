@@ -55,6 +55,7 @@ Keep Rust and TypeScript payloads in sync with camelCase JSON fields. Preserve c
 ## Verify a change
 
 ```sh
+npm audit
 npm run typecheck
 npm test
 npm run build
@@ -67,6 +68,6 @@ Open a focused pull request with a brief explanation and the checks you ran. Inc
 
 The [CI workflow](.github/workflows/ci.yml) checks the frontend and runs Rust jobs on Linux, Windows and macOS. After a push to `main` passes all checks, the [release workflow](.github/workflows/release.yml) builds a shared draft with a patch number taken from the CI run number. The base major and minor come from `package.json`. Manual runs and stable version tags create drafts only.
 
-The workflow publishes a main build only if the commit is still current and all six installer files are present. A failed build stays in draft. Rerun failed jobs for that commit to finish the draft. The desktop checker ignores incomplete drafts and prereleases and compares stable versions for the current platform. Downloads open on GitHub, and the user runs the installer. Never bundle a repository access token.
+The workflow publishes a main build only if the commit is still current and all six installer files are present. A failed build stays in draft. Rerun failed jobs for that commit to finish the draft. The workflow records GitHub’s SHA-256 digests in `SHA256SUMS.txt` and verifies the current commit again before publication. The desktop checker ignores incomplete drafts and prereleases and compares stable versions for the current platform. Downloads open on GitHub, and the user runs the installer. Never bundle a repository access token.
 
 Contributions use the project’s [MIT license](LICENSE).

@@ -1,7 +1,7 @@
 //! Release metadata only. Installation stays in the user's browser/OS installer.
 use semver::Version;
 use serde::Deserialize;
-use std::{process::Stdio, time::Duration};
+use std::time::Duration;
 
 const API: &str = "https://api.github.com/repos/iveezor/nodal/releases?per_page=30";
 const TIMEOUT: Duration = Duration::from_secs(12);
@@ -45,35 +45,6 @@ fn newest(releases: Vec<Release>, current: &Version, os: &str, arch: &str) -> Op
         .map(|v| v.to_string())
 }
 
-// Private repositories return 404 for unsigned requests. Let an existing
-// GitHub CLI session handle authentication without reading or storing tokens.
-async fn private_releases() -> Result<Vec<Release>, &'static str> {
-    let mut cmd = tokio::process::Command::new("gh");
-    #[cfg(windows)]
-    cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
-    cmd.args([
-        "api",
-        "--hostname",
-        "github.com",
-        "repos/iveezor/nodal/releases?per_page=30",
-        "--jq",
-        "[.[] | {tag_name, draft, prerelease, assets: [.assets[] | {name}]}]",
-    ])
-    .env("GH_PROMPT_DISABLED", "1")
-    .env("GH_NO_UPDATE_NOTIFIER", "1")
-    .stdin(Stdio::null())
-    .stderr(Stdio::null())
-    .kill_on_drop(true);
-    let result = tokio::time::timeout(TIMEOUT, cmd.output())
-        .await
-        .map_err(|_| "offline")?
-        .map_err(|_| "access")?;
-    if !result.status.success() {
-        return Err("access");
-    }
-    serde_json::from_slice(&result.stdout).map_err(|_| "offline")
-}
-
 #[tauri::command]
 pub async fn check_for_updates(app: tauri::AppHandle) -> Result<Option<String>, &'static str> {
     let response = reqwest::Client::builder()
@@ -88,7 +59,7 @@ pub async fn check_for_updates(app: tauri::AppHandle) -> Result<Option<String>, 
         .map_err(|_| "offline")?;
 
     let releases = match response.status() {
-        reqwest::StatusCode::NOT_FOUND => private_releases().await?,
+        reqwest::StatusCode::NOT_FOUND => return Err("access"),
         reqwest::StatusCode::OK => response
             .json::<Vec<Release>>()
             .await

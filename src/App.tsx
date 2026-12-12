@@ -1,4 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, type RefObject } from 'react';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import { isTauriRuntime } from './lib/ipc';
 import { Loader2 } from 'lucide-react';
 import {
   CanvasWorkspace,
@@ -9,7 +11,7 @@ import { CustomCursor } from './components/shell/CustomCursor';
 import { HomeView } from './components/shell/HomeView';
 import { WorkspaceProvider, useWorkspace } from './state/workspaceStore';
 
-function NodalRoot() {
+function NodalRoot({ canvasRef }: { canvasRef: RefObject<CanvasWorkspaceHandle | null> }) {
   const {
     view,
     activeCanvas,
@@ -31,7 +33,6 @@ function NodalRoot() {
     setAiSessionActivity,
   } = useWorkspace();
 
-  const canvasRef = useRef<CanvasWorkspaceHandle | null>(null);
 
   const isAiWorking =
     Boolean(aiActiveSession?.active) || Object.keys(activeAiCanvasPaths).length > 0;
@@ -90,6 +91,21 @@ function NodalRoot() {
 }
 
 export function App() {
+  const canvasRef = useRef<CanvasWorkspaceHandle | null>(null);
+  const beforeLeave = useCallback(() => canvasRef.current?.saveIfDirty(), []);
+
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    const unlisten = getCurrentWindow().onCloseRequested(async (event) => {
+      try {
+        if ((await beforeLeave()) === false) event.preventDefault();
+      } catch {
+        event.preventDefault();
+      }
+    });
+    return () => { void unlisten.then(stop => stop()); };
+  }, [beforeLeave]);
+
   useEffect(() => {
     // Cancel the webview default even where controls stop propagation. Custom
     // React menus still receive the event in the sidebar and on the canvas.
@@ -99,8 +115,8 @@ export function App() {
   }, []);
 
   return (
-    <WorkspaceProvider>
-      <NodalRoot />
+    <WorkspaceProvider beforeLeave={beforeLeave}>
+      <NodalRoot canvasRef={canvasRef} />
     </WorkspaceProvider>
   );
 }

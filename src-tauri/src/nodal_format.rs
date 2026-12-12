@@ -3,7 +3,7 @@ use base64::Engine;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs::{self, File};
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::Path;
 use uuid::Uuid;
 
@@ -735,17 +735,7 @@ pub fn write_nodal_file_atomic(
     }
 
     if let Err(rename_err) = fs::rename(&tmp_path, path) {
-        // On Windows, fs::rename may fail if target exists and is momentarily locked;
-        // fallback cleanly if needed, otherwise clean up tmp file.
-        #[cfg(target_os = "windows")]
-        {
-            if path.exists() {
-                let _ = fs::remove_file(path);
-                if fs::rename(&tmp_path, path).is_ok() {
-                    return Ok(encoded.len() as u64);
-                }
-            }
-        }
+        // An unsuccessful replacement must leave the original intact.
         let _ = fs::remove_file(&tmp_path);
         return Err(format!(
             "Failed to atomically replace {}: {rename_err}",
@@ -763,21 +753,45 @@ pub fn read_nodal_file(path: &Path) -> Result<DecodedNodalFile, String> {
     decode_nodal_bytes(&bytes)
 }
 
-/// Reads lightweight manifest metadata (`updatedAt`, `nodeCount`, `tags`) for
-/// workspace tree indexing without base64-encoding embedded binary assets.
-pub fn read_nodal_summary(path: &Path) -> Result<NodalFileSummary, String> {
-    let bytes = fs::read(path)
-        .map_err(|e| format!("Failed to read .nodal file {}: {e}", path.display()))?;
-    let payload_end = validate_header_and_crc(&bytes)?;
-    let mut offset = NODAL_HEADER_LEN;
-    let manifest_len = read_u32_le(&bytes, &mut offset, payload_end)? as usize;
-    if manifest_len > MAX_MANIFEST_BYTES {
-        return Err("Manifest exceeds safety limit.".to_string());
+/// Workspace and MCP indexes need the manifest and a valid checksum. Stream
+/// past the embedded assets so a large board does not consume its size in RAM.
+pub(crate) fn read_nodal_manifest_only(path: &Path) -> Result<NodalDocument, String> {
+    let mut file = File::open(path).map_err(|e| e.to_string())?;
+    let size = file.metadata().map_err(|e| e.to_string())?.len();
+    let mut header = [0u8; NODAL_HEADER_LEN + 4];
+    file.read_exact(&mut header).map_err(|e| e.to_string())?;
+    if header[..5] != *NODAL_MAGIC_PREFIX
+        || header[5] != NODAL_FORMAT_MAJOR || header[6] != NODAL_FORMAT_MINOR
+    {
+        return Err("Invalid or unsupported .nodal header.".into());
     }
-    let manifest_slice = read_slice(&bytes, &mut offset, manifest_len, payload_end)?;
-    let doc: NodalDocument = serde_json::from_slice(manifest_slice)
-        .map_err(|e| format!("Invalid .nodal manifest JSON: {e}"))?;
+    let len = u32::from_le_bytes(header[NODAL_HEADER_LEN..].try_into().unwrap()) as usize;
+    if len > MAX_MANIFEST_BYTES || size < (header.len() + len + 8) as u64 {
+        return Err("Invalid .nodal manifest length.".into());
+    }
+    let mut manifest = vec![0; len];
+    file.read_exact(&mut manifest).map_err(|e| e.to_string())?;
+    let mut crc = crc32fast::Hasher::new();
+    crc.update(&header);
+    crc.update(&manifest);
+    let mut remaining = size - (header.len() + len + 4) as u64;
+    let mut buffer = [0; 32768];
+    while remaining != 0 {
+        let n = remaining.min(buffer.len() as u64) as usize;
+        file.read_exact(&mut buffer[..n]).map_err(|e| e.to_string())?;
+        crc.update(&buffer[..n]);
+        remaining -= n as u64;
+    }
+    let mut checksum = [0; 4];
+    file.read_exact(&mut checksum).map_err(|e| e.to_string())?;
+    if crc.finalize() != u32::from_le_bytes(checksum) {
+        return Err("Invalid .nodal checksum.".into());
+    }
+    serde_json::from_slice(&manifest).map_err(|e| format!("Invalid .nodal manifest JSON: {e}"))
+}
 
+pub fn read_nodal_summary(path: &Path) -> Result<NodalFileSummary, String> {
+    let doc = read_nodal_manifest_only(path)?;
     Ok(NodalFileSummary {
         updated_at: doc.updated_at,
         node_count: doc.nodes.len(),
@@ -1063,6 +1077,27 @@ mod tests {
         let truncated = &encoded[..10];
         let err_short = decode_nodal_bytes(truncated).unwrap_err();
         assert!(err_short.contains("truncated"), "unexpected error: {err_short}");
+    }
+
+    #[test]
+    fn indexing_streams_media_and_checks_for_corruption() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("board.nodal");
+        let doc = sample_full_document();
+        let mut media = NodalAssetMap::new();
+        media.insert("picture".into(), NodalAssetEntry {
+            data_url: encode_bytes_as_data_url("image/png", &[12; 90000]),
+            mime_type: "image/png".into(),
+        });
+        let mut bytes = encode_nodal_bytes(&doc, &media).unwrap();
+        fs::write(&path, &bytes).unwrap();
+        assert_eq!(read_nodal_manifest_only(&path).unwrap().id, doc.id);
+        let last = bytes.len() - 5;
+        bytes[last] ^= 1;
+        fs::write(&path, &bytes).unwrap();
+        assert!(read_nodal_summary(&path).is_err());
+        fs::write(&path, &bytes[..16]).unwrap();
+        assert!(read_nodal_manifest_only(&path).is_err());
     }
 
     #[test]

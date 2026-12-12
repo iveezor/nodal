@@ -1492,7 +1492,7 @@ async fn fetch_youtube_oembed_post(
     let author_name = str_field(&val, "author_name").unwrap_or_else(|| "YouTube".to_string());
     let author_handle = str_field(&val, "author_url")
         .and_then(|u| Url::parse(&u).ok())
-        .and_then(|u| u.path_segments()?.last().map(ToString::to_string))
+        .and_then(|u| u.path_segments()?.next_back().map(ToString::to_string))
         .map(|seg| {
             if seg.starts_with('@') {
                 seg
