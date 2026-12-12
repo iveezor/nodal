@@ -1,4 +1,5 @@
-import { APP_VERSION, type AppUpdates } from './useAppUpdates';
+import { UpdatePanel } from './UpdatePanel';
+import type { AppUpdates } from './useAppUpdates';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   Check,
@@ -283,38 +284,23 @@ export function SettingsModal({ updates }: { updates: AppUpdates }) {
             {settingsTab === 'updates' && isTauri && (
               <div className="nodal-setting-block nodal-tab-transition" key="updates">
                 <span className="nodal-section-overline">Desktop updates</span>
+                <UpdatePanel updates={updates} />
                 <div className="nodal-setting-row">
                   <div>
-                    <div className="nodal-setting-label">Nodal {APP_VERSION}</div>
-                    <div className="nodal-setting-desc" role="status">
-                      {updates.status === 'checking' ? 'Checking GitHub for updates…' :
-                        updates.status === 'access' ? 'GitHub could not find the release page. Try again later or view releases in your browser.' :
-                        updates.status === 'offline' ? 'Could not reach GitHub. Check your connection and try again.' :
-                        updates.available ? `Version ${updates.available} is ready to download.` :
-                        updates.status === 'complete' ? 'No newer installer is available for this device.' :
-                        'Check for a newer installer for this device.'}
+                    <div className="nodal-setting-label">Download automatically</div>
+                    <div className="nodal-setting-desc">Check at startup and hourly. Download signed updates in the background.</div>
+                  </div>
+                  <SwitchToggle label="Download automatically" checked={updates.enabled} onChange={updates.setAutomatic} />
+                </div>
+                {updates.enabled && (
+                  <div className="nodal-setting-row">
+                    <div>
+                      <div className="nodal-setting-label">Install when I quit</div>
+                      <div className="nodal-setting-desc">Install after saving your work. Your system may ask for approval.</div>
                     </div>
+                    <SwitchToggle label="Install when I quit" checked={updates.onQuit} onChange={updates.setOnExit} />
                   </div>
-                  <button type="button" className="nodal-btn-ghost" disabled={updates.status === 'checking'}
-                    onClick={() => void updates.check()}>Check now</button>
-                </div>
-                <div className="nodal-setting-row">
-                  <div>
-                    <div className="nodal-setting-label">Check automatically</div>
-                    <div className="nodal-setting-desc">Check at startup and hourly. You choose when to install.</div>
-                  </div>
-                  <SwitchToggle label="Check automatically" checked={updates.enabled} onChange={updates.setAutomatic} />
-                </div>
-                <div className="nodal-setting-row">
-                  <div>
-                    <div className="nodal-setting-label">GitHub Releases</div>
-                    <div className="nodal-setting-desc">Download the installer for your system. Save your work and quit Nodal before installing.</div>
-                  </div>
-                  <button type="button" className={updates.available ? 'nodal-btn-pill-primary' : 'nodal-btn-ghost'}
-                    onClick={() => void updates.openReleases()}>
-                    {updates.available ? `Get v${updates.available} ↗` : 'View releases ↗'}
-                  </button>
-                </div>
+                )}
               </div>
             )}
 

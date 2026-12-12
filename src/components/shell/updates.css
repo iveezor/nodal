@@ -1,0 +1,42 @@
+.nodal-update-card {
+  min-height: 76px;
+  gap: 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.nodal-update-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.nodal-update-copy {
+  flex: 1;
+  min-width: 0;
+}
+.nodal-update-copy .nodal-setting-label span {
+  color: var(--accent);
+}
+.nodal-update-card progress {
+  display: block;
+  height: 5px;
+  width: 100%;
+  margin-top: 8px;
+  accent-color: var(--accent-strong);
+}
+.nodal-update-card button {
+  flex: none;
+}
+dialog.nodal-update-wait {
+  padding: 26px;
+  color: var(--text-primary);
+  text-align: center;
+}
+.nodal-update-wait svg {
+  color: var(--accent);
+  margin-bottom: 12px;
+}

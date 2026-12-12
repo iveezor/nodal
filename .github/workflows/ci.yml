@@ -152,3 +152,6 @@ jobs:
     permissions:
       contents: write
     uses: ./.github/workflows/release.yml
+    secrets:
+      NODAL_UPDATER_KEY: ${{ secrets.NODAL_UPDATER_KEY }}
+      NODAL_UPDATER_PASSWORD: ${{ secrets.NODAL_UPDATER_PASSWORD }}

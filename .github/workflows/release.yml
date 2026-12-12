@@ -6,6 +6,11 @@ on:
       - 'v*'
   workflow_dispatch:
   workflow_call:
+    secrets:
+      NODAL_UPDATER_KEY:
+        required: true
+      NODAL_UPDATER_PASSWORD:
+        required: true
 
 permissions:
   contents: write
@@ -164,6 +169,34 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+      - name: Collect and check this run’s installer packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.prepare.outputs.version }}
+          RELEASE_ID: ${{ needs.prepare.outputs.release_id }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh api "repos/$GH_REPO/releases/$RELEASE_ID" > draft.json
+          jq -e '.draft and .target_commitish == env.GITHUB_SHA and .tag_name == env.TAG' draft.json
+          mkdir packages
+          gh release download "$TAG" -D packages -p '*.AppImage' -p '*.deb' -p '*.rpm' -p '*.msi' -p '*.exe' -p '*.app.tar.gz'
+          jq -er '.assets[] | select(.name | test("[.](deb|rpm|AppImage|msi|exe|app[.]tar[.]gz)$")) |
+            select(.name | test("^[a-zA-Z0-9_.-]+$")) | .digest[7:] + "  " + .name' draft.json > expected.txt
+          (cd packages && sha256sum -c ../expected.txt)
+          npm ci --ignore-scripts
+      - name: Sign packages and verify each signature against the app key
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.NODAL_UPDATER_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.NODAL_UPDATER_PASSWORD }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: node packaging/updates/sign.mjs "$VERSION" packages
       - name: Verify all installers before notifying users
         env:
           GH_TOKEN: ${{ github.token }}
@@ -172,6 +205,7 @@ jobs:
           RELEASE_ID: ${{ needs.prepare.outputs.release_id }}
         run: |
           test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh release upload "$TAG" packages/latest.json --clobber
           gh release view "$TAG" --json assets --jq '.assets[].name' > files.txt
           grep -Ei '\.AppImage$' files.txt
           grep -Ei '\.deb$' files.txt
@@ -182,11 +216,13 @@ jobs:
           gh api "repos/$GH_REPO/releases/$RELEASE_ID/assets?per_page=100" > assets.json
           jq -er '
             map(select(.name != "SHA256SUMS.txt"))
-            | if length >= 6 and all(.[]; .size > 0 and .state == "uploaded"
+            | if length >= 10 and any(.[]; .name == "latest.json") and all(.[]; .size > 0 and .state == "uploaded"
                 and (.digest | test("^sha256:[a-f0-9]{64}$")))
               then sort_by(.name)[] | .digest[7:] + "  " + .name
               else error("Missing release asset or checksum") end
           ' assets.json > SHA256SUMS.txt
+          grep -F '  latest.json' SHA256SUMS.txt | (cd packages && sha256sum -c -)
+          (cd packages && sha256sum -c --ignore-missing ../SHA256SUMS.txt)
           gh release upload "$TAG" SHA256SUMS.txt --clobber
           test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
           gh release edit "$TAG" --draft=false --latest

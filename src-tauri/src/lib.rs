@@ -477,6 +477,8 @@ pub fn run() {
     let app = builder
         .plugin(tauri_plugin_deep_link::init())
         .manage(app_state)
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updates::Updates::default())
         .manage(live::Live::default())
         .manage(live::friends::Friends::default())
         .setup(|app| {
@@ -513,6 +515,8 @@ pub fn run() {
             create_canvas,
             preview_canvas,
             updates::check_for_updates,
+            updates::download_update,
+            updates::install_update,
             open_canvas,
             save_canvas,
             export_canvas_copy,

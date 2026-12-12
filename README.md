@@ -44,9 +44,11 @@ Each editor keeps a local copy and can work offline. Open the project together t
 
 ## Run Nodal
 
-[Download the latest desktop release](https://github.com/iveezor/nodal/releases/latest) for Windows, macOS or Linux. Already have a copy without an **Updates** tab? Install the new version once. After that, Nodal checks at launch and hourly. Choose **Settings → Updates** to check manually, turn off automatic checks or get a newer installer. Save your work and close Nodal before installing.
+[Download Nodal](https://github.com/iveezor/nodal/releases/latest) for Windows, macOS or Linux. If you’re on 0.3.11 or earlier, install an updater-enabled version once. Save your work and quit Nodal first.
 
-No GitHub account is needed to check for public updates. Download **Setup.exe** or **MSI** for Windows x64, the **aarch64 DMG** for Apple Silicon or **x64 DMG** for Intel Macs, and the **AppImage** or **deb** for Linux x64. The Windows installers are unsigned. The Mac app uses an ad hoc signature and has no Apple notarization. If macOS reports that Nodal is damaged, stop and [check the download](SECURITY.md#macos). See [release checks and data access](SECURITY.md) before installing or connecting an AI client.
+Nodal checks for newer versions at startup and hourly. By default it downloads the matching signed update in the background and installs it when you quit. Open **Settings → Updates** to choose **Update & restart**, turn off installation on quit, or switch to manual downloads. You can keep working while an update downloads. Your operating system may ask for approval during installation.
+
+No GitHub account is needed to check for public updates. Download **Setup.exe** or **MSI** for Windows x64, the **aarch64 DMG** for Apple Silicon or **x64 DMG** for Intel Macs, and the **AppImage** or **deb** for Linux x64. Windows installers have no Authenticode signature. The Mac app uses an ad hoc signature and has no Apple notarization. If macOS reports that Nodal is damaged, stop and [check the download](SECURITY.md#macos). See [release checks and data access](SECURITY.md) before installing or connecting an AI client.
 
 ### Build from source
 

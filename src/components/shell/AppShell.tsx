@@ -1,4 +1,4 @@
-import { useAppUpdates } from './useAppUpdates';
+import type { AppUpdates } from './useAppUpdates';
 import React, { useCallback, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 import { windowToggleFullscreen } from '../../lib/ipc';
@@ -15,6 +15,7 @@ import { TopBar } from './TopBar';
 export interface AppShellProps {
   canvasRef: React.RefObject<CanvasWorkspaceHandle | null>;
   children: React.ReactNode;
+  updates: AppUpdates;
 }
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -24,7 +25,7 @@ function isEditableElement(target: EventTarget | null): boolean {
   return target.isContentEditable;
 }
 
-export function AppShell({ canvasRef, children }: AppShellProps) {
+export function AppShell({ canvasRef, children, updates }: AppShellProps) {
   const {
     view,
     activeCanvas,
@@ -116,7 +117,6 @@ export function AppShell({ canvasRef, children }: AppShellProps) {
     view,
   ]);
 
-  const updates = useAppUpdates();
   const zoomPercent = Math.round(
     (liveDocument?.viewport.zoom ?? activeCanvas?.document.viewport.zoom ?? 1) * 100,
   );

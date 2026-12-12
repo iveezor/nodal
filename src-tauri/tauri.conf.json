@@ -55,6 +55,12 @@
     }
   },
   "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDkxRTRDMTAwOUVCOTFGMDEKUldRQkg3bWVBTUhra2RaMDU3Yjl3by9pR1psWFdoWExjdGtEaW55NGRuNVp3YWxXZk5QQWlCRTEK",
+      "endpoints": ["https://github.com/iveezor/nodal/releases/latest/download/latest.json"],
+      "requireSignedVersion": true,
+      "windows": { "installMode": "passive" }
+    },
     "deep-link": { "desktop": { "schemes": ["nodal"] } }
   },
   "bundle": {

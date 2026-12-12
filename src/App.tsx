@@ -1,3 +1,5 @@
+import { InstallingUpdate } from './components/shell/UpdatePanel';
+import { useAppUpdates, type AppUpdates } from './components/shell/useAppUpdates';
 import { LiveProvider, useLive, useGuestView } from './live/LiveSession';
 import { GuestCanvas } from './live/GuestCanvas';
 import type { Room } from './live/room';
@@ -14,7 +16,10 @@ import { CustomCursor } from './components/shell/CustomCursor';
 import { HomeView } from './components/shell/HomeView';
 import { WorkspaceProvider, useWorkspace } from './state/workspaceStore';
 
-function NodalRoot({ canvasRef }: { canvasRef: RefObject<CanvasWorkspaceHandle | null> }) {
+function NodalRoot({ canvasRef, updatesRef }: {
+  canvasRef: RefObject<CanvasWorkspaceHandle | null>;
+  updatesRef: RefObject<AppUpdates | null>;
+}) {
   const {
     view,
     activeCanvas,
@@ -38,6 +43,16 @@ function NodalRoot({ canvasRef }: { canvasRef: RefObject<CanvasWorkspaceHandle |
 
   const room = useLive()?.room;
   const guestView = useGuestView(room);
+  const updates = useAppUpdates(async () => {
+    if (room) return 'session';
+    try {
+      if (loadingCanvas || (view === 'canvas' && !canvasRef.current)) return 'save';
+      if ((await canvasRef.current?.saveIfDirty()) === false) return 'save';
+    } catch {
+      return 'save';
+    }
+  });
+  updatesRef.current = updates;
 
   const isAiWorking =
     Boolean(aiActiveSession?.active) || Object.keys(activeAiCanvasPaths).length > 0;
@@ -58,7 +73,7 @@ function NodalRoot({ canvasRef }: { canvasRef: RefObject<CanvasWorkspaceHandle |
   return (
     <>
       <CustomCursor theme={theme} aiActive={isAiWorking} />
-      <AppShell canvasRef={canvasRef}>
+      <AppShell canvasRef={canvasRef} updates={updates}>
         {view === 'canvas' && activeCanvas ? (
           <div
             key={`canvas:${activeCanvas.path}`}
@@ -93,6 +108,7 @@ function NodalRoot({ canvasRef }: { canvasRef: RefObject<CanvasWorkspaceHandle |
           </div>
         )}
       </AppShell>
+      {updates.state.phase === 'installing' && <InstallingUpdate />}
     </>
   );
 }
@@ -100,11 +116,15 @@ function NodalRoot({ canvasRef }: { canvasRef: RefObject<CanvasWorkspaceHandle |
 export function App() {
   const canvasRef = useRef<CanvasWorkspaceHandle | null>(null);
   const roomRef = useRef<Room | undefined>(undefined);
+  const updatesRef = useRef<AppUpdates | null>(null);
   const beforeLeave = useCallback(() => canvasRef.current?.saveIfDirty(), []);
 
   useEffect(() => {
     if (!isTauriRuntime()) return;
+    let closing = false;
     const unlisten = getCurrentWindow().onCloseRequested(async (event) => {
+      if (closing || updatesRef.current?.isInstalling()) return event.preventDefault();
+      closing = true;
       try {
         if ((await beforeLeave()) === false) return event.preventDefault();
         const room = roomRef.current;
@@ -114,8 +134,12 @@ export function App() {
           return;
         }
         await room?.close();
+        // Only a normal, saved close may install a previously verified update.
+        await updatesRef.current?.install(false);
       } catch {
         event.preventDefault();
+      } finally {
+        closing = false;
       }
     });
     return () => { void unlisten.then(stop => stop()); };
@@ -132,7 +156,7 @@ export function App() {
   return (
     <WorkspaceProvider beforeLeave={beforeLeave}>
       <LiveProvider canvasRef={canvasRef} roomRef={roomRef}>
-        <NodalRoot canvasRef={canvasRef} />
+        <NodalRoot canvasRef={canvasRef} updatesRef={updatesRef} />
       </LiveProvider>
     </WorkspaceProvider>
   );

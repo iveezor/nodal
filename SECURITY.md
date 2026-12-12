@@ -14,7 +14,13 @@ Each new release includes `SHA256SUMS.txt`. Compare the value for your exact fil
 | macOS | `shasum -a 256 <file>` |
 | Windows PowerShell | `Get-FileHash -Algorithm SHA256 <file>` |
 
-**Settings → Updates** controls automatic checks. They request public release metadata from GitHub at startup and about once an hour. Nodal compares versions on your device. It does not send your canvas contents or silently install updates.
+## In-app updates
+
+Nodal fetches the latest stable release manifest from GitHub at startup and hourly. Requests contain no canvas or profile data. GitHub and its download service can see network metadata such as your IP address. **Settings → Updates** lets you turn off automatic downloads or keep downloads on and disable installation on quit. Older versions through 0.3.11 only open the release page and need one manual installation.
+
+Nodal accepts a newer version for the current platform and installer format. The [Tauri updater](https://v2.tauri.app/plugin/updater/) verifies the package against the public key embedded in Nodal. Nodal also checks the signed filename and version. It verifies the cached package again before installation. These update signatures are separate from Apple notarization and Windows Authenticode.
+
+Nodal finishes saving before applying an update on normal window close. A manual restart waits for you to finish any live session. Debian and RPM installations use the system authorization prompt through polkit. If you cancel or installation fails, Nodal keeps the existing download for a manual retry. A failed verification requires a fresh download.
 
 ## macOS
 
