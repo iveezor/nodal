@@ -82,6 +82,30 @@ export function useRoomStatus(room?: Room) {
 export function useGuestView(room?: Room) {
   return useSyncExternalStore(room?.subscribe ?? emptySub, room?.getView ?? idle);
 }
+function ConnectionQuality({ room }: { room: Room }) {
+  const rtt = useSyncExternalStore(room.subscribeLatency, room.getLatency);
+  if (rtt === null) return null;
+  const quality = rtt === 'slow' || rtt >= 250 ? 'Slow' : rtt >= 120 ? 'Fair' : 'Good';
+  const label =
+    rtt === 'slow' ? 'Waiting for a reply' : `${quality} connection · ${rtt} ms round trip`;
+  return (
+    <span
+      className="live-quality"
+      data-quality={quality}
+      title={label}
+      aria-label={label}
+      role="img"
+    >
+      <span aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+      {rtt === 'slow' ? 'Slow' : rtt + ' ms'}
+    </span>
+  );
+}
+
 export function LiveControls() {
   const live = useLive();
   const { view } = useWorkspace();
@@ -122,6 +146,7 @@ export function LiveControls() {
           <Link2 size={14} />
         )}
         <span className="live-label">{label}</span>
+        {live.room && status?.phase === 'live' && <ConnectionQuality room={live.room} />}
       </button>
       <button
         type="button"

@@ -24,6 +24,14 @@ Requests and invitations wait on the sending device until both apps are online. 
 
 Each device keeps the friend list, identity, file association and merge history in local app data. Move or rename files inside Nodal so it can follow the change. Copying a file alone does not transfer its sharing relationship. If you clear app data or switch devices, keep a backup of the files, connect again and send a new invitation.
 
+## Check the connection
+
+When both editors have updated, **Live** shows the round trip between the two copies of Nodal. Hover over the bars for the connection quality. A lower number means quicker feedback. **Slow** appears when a reply takes more than three seconds. This measurement includes time waiting for either app to respond.
+
+Each device automatically chooses a relay based on recent latency measurements and can switch to a direct connection when available. Friends can still find each other by the same friend codes across relay regions. No new invite is required.
+
+During a live session, cursors and edits take priority over new image uploads. You may see a card before its image finishes loading. Keep both copies open until syncing finishes. Older versions can still connect with the original transfer format.
+
 ## Start a temporary session
 
 1. Open the board. Choose **Share → Create temporary link**.

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type RefObject } from 'react';
 import { Download, Maximize2, Minus, X, LogOut, MousePointer2 } from 'lucide-react';
 import { CanvasWorkspace, type CanvasWorkspaceHandle } from '../components/canvas/CanvasWorkspace';
 import { ImageLightbox } from '../components/shell/ImageLightbox';
@@ -16,10 +16,10 @@ import { worldToScreen } from '../lib/canvasMath';
 import type { ViewportState } from '../types/nodal';
 import { colors, LiveControls, useLive, useRoomStatus } from './LiveSession';
 import type { Room, Point } from './room';
+import { smoothCursor } from './cursor';
 
 export function PeerCursor({ room, view }: { room: Room; view: ViewportState }) {
-  const status = useRoomStatus(room);
-  const peer = status?.peer;
+  const peer = useSyncExternalStore(room.subscribe, () => room.get().peer);
   const el = useRef<HTMLDivElement>(null);
   const last = useRef<Point | null>(null);
   const viewport = useRef(view);
@@ -33,7 +33,14 @@ export function PeerCursor({ room, view }: { room: Room; view: ViewportState }) 
       el.current.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
     }
   };
-  useEffect(() => room.listenCursor(paint), [room]);
+  useEffect(() => {
+    const move = smoothCursor(paint);
+    const stop = room.listenCursor(move);
+    return () => {
+      stop();
+      move(null);
+    };
+  }, [room]);
   useEffect(() => paint(last.current), [view, peer]);
   if (!peer) return null;
   return (
@@ -50,6 +57,26 @@ export function PeerCursor({ room, view }: { room: Room; view: ViewportState }) 
   );
 }
 
+function GuestSaveStatus({ room }: { room: Room }) {
+  const live = useLive()!;
+  const status = useRoomStatus(room)!;
+  const online = status.phase === 'live';
+  return (
+    <button
+      className={'live-state' + (online ? '' : ' offline')}
+      onClick={() => live.open('session')}
+    >
+      {online
+        ? status.waitingForAck
+          ? 'Syncing…'
+          : 'Synced · Host saves'
+        : status.phase === 'syncing' || status.phase === 'connecting'
+          ? 'Connecting…'
+          : 'Offline · Reconnect'}
+    </button>
+  );
+}
+
 export function GuestCanvas({
   room,
   canvasRef,
@@ -59,9 +86,7 @@ export function GuestCanvas({
 }) {
   const { theme, openLightbox, pushToast } = useWorkspace();
   const live = useLive()!;
-  const status = useRoomStatus(room)!;
   const board = room.guestCanvas!;
-  const online = status.phase === 'live';
   const exportCopy = async () => {
     const handle = canvasRef.current;
     if (!handle) return;
@@ -98,18 +123,7 @@ export function GuestCanvas({
             Leave
           </button>
           <strong title={board.document.title}>{board.document.title}</strong>
-          <button
-            className={'live-state' + (online ? '' : ' offline')}
-            onClick={() => live.open('session')}
-          >
-            {online
-              ? status.waitingForAck
-                ? 'Syncing…'
-                : 'Synced · Host saves'
-              : status.phase === 'syncing' || status.phase === 'connecting'
-                ? 'Connecting…'
-                : 'Offline · Reconnect'}
-          </button>
+          <GuestSaveStatus room={room} />
           <button className="nodal-btn-ghost" onClick={exportCopy}>
             <Download size={14} />
             Export copy

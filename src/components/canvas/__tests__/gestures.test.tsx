@@ -2,13 +2,15 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createNodeByType } from '../../../state/canvasStore';
 import type { LoadedCanvas } from '../../../types/nodal';
+import { Room } from '../../../live/room';
+import { SharedBoard } from '../../../live/board';
 import { CanvasWorkspace } from '../CanvasWorkspace';
 
 vi.mock('../../../lib/ipc', () => ({ onAiLiveEvent: async () => () => {} }));
 
 afterEach(cleanup);
 
-function board() {
+function board(room?: Room) {
   const nodes = [80, 520].map(x => createNodeByType('text', { x, y: 75 }, []));
   const canvas: LoadedCanvas = {
     path: 'example.nodal', assets: {},
@@ -18,7 +20,7 @@ function board() {
       viewport: { x: 20, y: 10, zoom: 1.5 },
     },
   };
-  render(<CanvasWorkspace canvas={canvas} theme="dark" onSave={vi.fn()} onOpenLightbox={vi.fn()} />);
+  render(<CanvasWorkspace room={room} canvas={canvas} theme="dark" onSave={vi.fn()} onOpenLightbox={vi.fn()} />);
   const root = screen.getByTestId('nodal-canvas-workspace');
   const selection = () => Array.from(root.querySelectorAll('.nodal-node-card.is-selected'), el => el.getAttribute('data-node-id'));
   const box = () => root.querySelector('.nodal-marquee-box');
@@ -35,6 +37,21 @@ function pointer(target: Element | Window, type: string, x: number, y: number, b
 }
 
 describe('Canvas gestures', () => {
+  it('skips redundant shared drag samples and always commits the pointer-up position', () => {
+    const room = new Room(new SharedBoard(), { name: 'Ivy', color: 'blue' });
+    const { root, nodes } = board(room);
+    const write = vi.spyOn(room.board, 'write');
+    const header = root.querySelectorAll('.nodal-node-header')[0];
+    pointer(header, 'pointerdown', 150, 135);
+    write.mockClear();
+    for (let x = 151; x < 300; x++) pointer(window, 'pointermove', x, 135);
+    expect(write).not.toHaveBeenCalled();
+    pointer(window, 'pointerup', 300, 135);
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(room.board.read().nodes.find(n => n.id === nodes[0].id)?.x).toBe(nodes[0].x + 100);
+    room.close();
+  });
+
   it('box selects in either direction at a non-default zoom, adds with Shift and clears on a click', () => {
     const { root, nodes, selection, box } = board();
     pointer(root, 'pointerdown', 40, 40);

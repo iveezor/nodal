@@ -8,7 +8,33 @@ const sessions: Room[] = [];
 afterEach(() => {
   for (const r of sessions.splice(0)) r.close();
 });
-async function pair() {
+function changeNote(room: Room, body: string) {
+  const scene = room.board.read();
+  const [note, ...rest] = scene.nodes;
+  room.board.write({
+    ...scene,
+    nodes: [{ ...note, data: { ...note.data, body } } as TextNode, ...rest],
+  });
+}
+function addPhoto(room: Room) {
+  const scene = room.board.read();
+  const image = createNodeByType('image', { x: 9, y: 7 }, [], {
+    initialData: { assetId: 'newPhoto' },
+  });
+  const newPhoto = {
+    mimeType: 'image/png',
+    dataUrl: 'data:image/png;base64,' + 'BAAA'.repeat(64000),
+  };
+  room.board.write({
+    ...scene,
+    nodes: [...scene.nodes, image],
+    assets: { ...scene.assets, newPhoto },
+  });
+  return newPhoto;
+}
+async function pair(
+  intercept: (side: number, data: string) => string | undefined = (_, data) => data,
+) {
   const handlers: ((event: Notice) => void)[] = [];
   const messages: string[] = [];
   const wire = (side: number): Wire => ({
@@ -17,7 +43,8 @@ async function pair() {
     },
     send: async (_, data) => {
       messages.push(data);
-      handlers[1 - side]({ kind: 'message', data });
+      const delivered = intercept(side, data);
+      if (delivered) handlers[1 - side]({ kind: 'message', data: delivered });
     },
     stop: () => {},
   });
@@ -76,16 +103,8 @@ describe('Live session', () => {
     handlers.forEach((fn) => fn({ kind: 'disconnected', data: '' }));
     expect(guest.get().phase).toBe('offline');
     expect(host.get().phase).toBe('waiting');
-    const change = (room: Room, body: string) => {
-      const scene = room.board.read();
-      const node = scene.nodes[0] as TextNode;
-      room.board.write({
-        ...scene,
-        nodes: [{ ...node, data: { ...node.data, body } }, scene.nodes[1]],
-      });
-    };
-    change(host, 'Shared test note');
-    change(guest, 'test note 🌱');
+    changeNote(host, 'Shared test note');
+    changeNote(guest, 'test note 🌱');
     expect(guest.get().waitingForAck).toBe(true);
     await connect();
     stale({ kind: 'disconnected', data: '' });
@@ -104,5 +123,111 @@ describe('Live session', () => {
     expect(guest.get().phase).toBe('error');
     expect(guest.board.read()).toEqual(before);
     expect(guest.invalid).toBe(true);
+  });
+  it('keeps the latest move and delivers a burst in a single remote repaint', async () => {
+    const { host, guest, messages } = await pair();
+    const scene = host.board.read();
+    const changes = vi.fn();
+    guest.board.onChange = changes;
+    messages.length = 0;
+    for (let x = 1; x <= 120; x++)
+      host.board.write({ ...scene, nodes: [{ ...scene.nodes[0], x }, scene.nodes[1]] });
+    expect(host.get().waitingForAck).toBe(true);
+    await vi.waitFor(() => expect(guest.board.read().nodes[0].x).toBe(120));
+    expect(changes).toHaveBeenCalledTimes(1);
+    expect(messages.filter((m) => JSON.parse(m).type === 'delta')).toHaveLength(1);
+    expect(host.get().waitingForAck).toBe(false);
+  });
+  it('shows measured round trip only for current, compatible peers', async () => {
+    const { host, guest, handlers } = await pair();
+    await vi.waitFor(() => expect(host.getLatency()).toEqual(expect.any(Number)));
+    expect(guest.getLatency()).toEqual(expect.any(Number));
+    handlers[0]({ kind: 'disconnected', data: '' });
+    expect(host.getLatency()).toBeNull();
+  });
+
+  it('lets both people edit while media is stalled, then verifies the entire image', async () => {
+    const held: string[] = [];
+    let paused = false;
+    const { host, guest, handlers, messages } = await pair((side, data) => {
+      if (paused && side === 1 && JSON.parse(data).type === 'credit') {
+        held.push(data);
+        return;
+      }
+      return data;
+    });
+    paused = true;
+    messages.length = 0;
+    const photo = addPhoto(host);
+    await vi.waitFor(() => expect(held.length).toBe(4));
+    const cursor = vi.fn();
+    guest.listenCursor(cursor);
+    host.cursor({ x: 10, y: 15 });
+    host.cursor({ x: 70, y: 20 });
+    changeNote(host, 'A test note');
+    changeNote(guest, 'test note B');
+    await vi.waitFor(() => {
+      expect(cursor).toHaveBeenLastCalledWith({ x: 70, y: 20 });
+      for (const room of [host, guest])
+        expect((room.board.read().nodes[0] as TextNode).data.body).toBe('A test note B');
+    });
+    expect(guest.board.read().assets.newPhoto).toBeUndefined();
+    expect(messages.filter((s) => JSON.parse(s).media)).toHaveLength(4);
+    expect(host.get().waitingForAck).toBe(true);
+    paused = false;
+    for (const data of held) handlers[0]({ kind: 'message', data });
+    await vi.waitFor(() => expect(host.get().waitingForAck).toBe(false));
+    expect(guest.board.read().assets.newPhoto).toEqual(photo);
+    expect(host.board.read()).toEqual(guest.board.read());
+  });
+
+  it('discards partial transfers on disconnect and recovers from state vectors', async () => {
+    let paused = false;
+    const { host, guest, handlers, connect, messages } = await pair((side, data) =>
+      paused && side === 0 && JSON.parse(data).type === 'credit' ? undefined : data,
+    );
+    paused = true;
+    const photo = addPhoto(guest);
+    await vi.waitFor(() => expect(messages.some((s) => JSON.parse(s).media)).toBe(true));
+    handlers.forEach((fn) => fn({ kind: 'disconnected', data: '' }));
+    changeNote(host, 'Edited offline');
+    paused = false;
+    await connect();
+    await vi.waitFor(() => expect(guest.get().waitingForAck).toBe(false));
+    expect(host.board.read().assets.newPhoto).toEqual(photo);
+    expect(host.board.read()).toEqual(guest.board.read());
+    expect((guest.board.read().nodes[0] as TextNode).data.body).toBe('Edited offline');
+  });
+
+  it('keeps the original packet format when a peer does not advertise streaming', async () => {
+    const { guest, host, messages } = await pair((_, data) => {
+      const msg = JSON.parse(data);
+      delete msg.streaming;
+      return JSON.stringify(msg);
+    });
+    const photo = addPhoto(host);
+    await vi.waitFor(() => expect(host.get().waitingForAck).toBe(false));
+    expect(guest.board.read().assets.newPhoto).toEqual(photo);
+    expect(host.getLatency()).toBeNull();
+    for (const message of messages) {
+      const msg = JSON.parse(message);
+      expect(['hello', 'delta', 'ack']).toContain(msg.type);
+      expect(msg.media).toBeUndefined();
+      expect(msg.paced).toBeUndefined();
+    }
+  });
+
+  it('undoes and redoes a large image as one action without losing the underlying data', async () => {
+    const { host, guest } = await pair();
+    const before = guest.board.read();
+    const photo = addPhoto(guest);
+    guest.board.undo();
+    await vi.waitFor(() => expect(guest.get().waitingForAck).toBe(false));
+    expect(host.board.read()).toEqual(before);
+    expect(guest.board.read()).toEqual(before);
+    guest.board.redo();
+    await vi.waitFor(() => expect(guest.get().waitingForAck).toBe(false));
+    expect(host.board.read().assets.newPhoto).toEqual(photo);
+    expect(host.board.read()).toEqual(guest.board.read());
   });
 });

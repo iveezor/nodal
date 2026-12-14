@@ -181,6 +181,39 @@ describe('Local friends and persistent projects', () => {
     await vi.waitFor(() => expect(b.projects).toHaveLength(0), { interval: 5 });
     expect(body(room.board)).toBe('common text');
   });
+  it('paces saved images while the other editor is away, then resumes live sync', async () => {
+    const { friends, cache, open, messages } = setup();
+    const { a, b } = await friends();
+    const id = crypto.randomUUID();
+    const image = createNodeByType('image', { x: 4, y: 3 }, [], {
+      initialData: { assetId: 'pic' },
+    });
+    const pic = { mimeType: 'image/png', dataUrl: 'data:image/png;base64,' + 'BAAA'.repeat(88000) };
+    const board = new SharedBoard({ ...initial, nodes: [note, image], assets: { pic } });
+    cache.set(id, board.diff());
+    a.invite(ids[1], 'Board', left, id);
+    await vi.waitFor(() => expect(b.pending).toBe(1), { interval: 5 });
+    b.join(id, right);
+    const room = open(b, new SharedBoard());
+    await vi.waitFor(() => expect(room.board.read().nodes).toHaveLength(2));
+    expect(room.board.read().assets.pic).toEqual(pic);
+    const frames = messages
+      .map((m) => JSON.parse(m).kind)
+      .filter((k) => k === 'snapshot' || k === 'next');
+    expect(frames).toEqual([
+      'snapshot',
+      'next',
+      'snapshot',
+      'next',
+      'snapshot',
+      'next',
+      'snapshot',
+    ]);
+    const host = open(a, board);
+    await vi.waitFor(() => expect(host.get().phase).toBe('live'));
+    expect(room.board.read()).toEqual(board.read());
+  });
+
   it('never exposes a project after an unsolicited message from another device', async () => {
     const { make, events, messages } = setup();
     const a = make(0);

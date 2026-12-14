@@ -10,6 +10,7 @@ export interface Scene {
 type Row = Y.Map<unknown>;
 const LOCAL = Symbol('editor');
 const REMOTE = Symbol('peer');
+const MEDIA = Symbol('media');
 const textFields = new Set(['body', 'code', 'note', 'aiNotes', 'caption', 'subtitle', 'text']);
 
 // Patch just the span that changed. Preserve concurrent inserts at other positions.
@@ -136,7 +137,7 @@ export class SharedBoard {
   private edges = this.doc.getMap<Row>('edges');
   private assets = this.doc.getMap<NodalAssetMap[string]>('assets');
   private history = new Y.UndoManager([this.nodes, this.edges, this.assets], {
-    trackedOrigins: new Set([LOCAL]),
+    trackedOrigins: new Set([LOCAL, MEDIA]),
     captureTimeout: 450,
   });
   private previous: Scene = EMPTY;
@@ -144,7 +145,7 @@ export class SharedBoard {
   private parsed = new WeakSet<object>();
   private rows = new WeakMap<object, object>();
   onChange?: (scene: Scene) => void;
-  onUpdate?: (update: Uint8Array) => void;
+  onUpdate?: (update: Uint8Array, media: boolean) => void;
 
   constructor(seed?: Scene) {
     // Retain object identity for untouched cards while a peer drags or types.
@@ -156,11 +157,11 @@ export class SharedBoard {
       this.history.clear();
     }
     this.doc.on('update', (update: Uint8Array, origin: unknown) => {
-      if (origin !== LOCAL) {
+      if (origin !== LOCAL && origin !== MEDIA) {
         this.previous = this.read();
         this.onChange?.(this.previous);
       }
-      if (origin !== REMOTE) this.onUpdate?.(update);
+      if (origin !== REMOTE) this.onUpdate?.(update, origin === MEDIA);
     });
   }
   write(next: Scene) {
@@ -170,6 +171,7 @@ export class SharedBoard {
       return;
     if (next.nodes.length !== before.nodes.length || next.edges.length !== before.edges.length)
       this.history.stopCapturing();
+    const uploads: [string, NodalAssetMap[string]][] = [];
     this.doc.transact(() => {
       patchRows(this.nodes, before.nodes, next.nodes);
       patchRows(this.edges, before.edges, next.edges);
@@ -185,11 +187,31 @@ export class SharedBoard {
           // Reopening a project rehydrates equivalent objects. Reuse the
           // existing CRDT entry so a restart does not upload images again.
           const stored = this.assets.get(id);
-          if (entry && (stored?.dataUrl !== entry.dataUrl || stored?.mimeType !== entry.mimeType))
+          if (!stored && entry && this.onUpdate && entry.dataUrl.length > 16384)
+            uploads.push([id, entry]);
+          else if (
+            entry &&
+            (stored?.dataUrl !== entry.dataUrl || stored?.mimeType !== entry.mimeType)
+          )
             this.assets.set(id, entry);
         }
       }
     }, LOCAL);
+    if (uploads.length) {
+      // Yjs buffers later edits from a writer until its earlier clocks arrive.
+      // Give fresh immutable blobs their own clock so edits can overtake them.
+      // Overwrites stay on the original document to preserve key causality.
+      const writer = new Y.Doc();
+      try {
+        const assets = writer.getMap('assets');
+        writer.transact(() => {
+          for (const [id, entry] of uploads) assets.set(id, entry);
+        });
+        Y.applyUpdate(this.doc, Y.encodeStateAsUpdate(writer), MEDIA);
+      } finally {
+        writer.destroy();
+      }
+    }
     this.previous = next;
   }
   read(): Scene {

@@ -982,9 +982,39 @@ export const CanvasWorkspace = forwardRef<
       }
     };
 
+    // During a shared drag the reducer also writes a CRDT transaction.
+    // Skip superseded samples before layout, snapping, history and encoding.
+    let moveFrame: number | undefined;
+    let pendingMove: PointerEvent | undefined;
+    const cancelMove = () => {
+      if (moveFrame !== undefined) cancelAnimationFrame(moveFrame);
+      moveFrame = undefined;
+      pendingMove = undefined;
+    };
+    const onMove = (e: PointerEvent) => {
+      const session = pointerSessionRef.current;
+      if (!liveRef.current || (session?.kind !== 'drag-nodes' && session?.kind !== 'resize-node')) {
+        handleWindowPointerMove(e);
+        return;
+      }
+      if (session.pointerId !== e.pointerId) return;
+      pendingMove = e;
+      moveFrame ??= requestAnimationFrame(() => {
+        const latest = pendingMove;
+        pendingMove = undefined;
+        moveFrame = undefined;
+        if (latest && pointerSessionRef.current === session) handleWindowPointerMove(latest);
+      });
+    };
+
     const handleWindowPointerUp = (e: PointerEvent) => {
       const session = pointerSessionRef.current;
       if (!session || session.pointerId !== e.pointerId) return;
+      cancelMove();
+      if (liveRef.current && e.type === 'pointerup' &&
+          (session.kind === 'drag-nodes' || session.kind === 'resize-node')) {
+        handleWindowPointerMove(e);
+      }
       if (session.kind === 'pan') {
         if (e.type === 'pointerup') handleWindowPointerMove(e);
         finishCanvasGesture();
@@ -1045,16 +1075,18 @@ export const CanvasWorkspace = forwardRef<
     };
 
     const onBlur = () => {
+      cancelMove();
       setSpacePressed(false);
       finishCanvasGesture();
     };
     window.addEventListener('blur', onBlur);
-    window.addEventListener('pointermove', handleWindowPointerMove);
+    window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', handleWindowPointerUp);
     window.addEventListener('pointercancel', handleWindowPointerUp);
     return () => {
       window.removeEventListener('blur', onBlur);
-      window.removeEventListener('pointermove', handleWindowPointerMove);
+      cancelMove();
+      window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', handleWindowPointerUp);
       window.removeEventListener('pointercancel', handleWindowPointerUp);
     };

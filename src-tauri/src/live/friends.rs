@@ -2,7 +2,7 @@
 //! Remote identity always comes from QUIC. No protocol message can set it.
 use super::{receive, send, Result, Wire, MAX_FRAME};
 use iroh::{
-    defaults::prod::default_na_east_relay, endpoint::presets, Endpoint, EndpointAddr, EndpointId,
+    defaults::prod::default_relay_map, endpoint::presets, Endpoint, EndpointAddr, EndpointId,
     RelayMode, SecretKey,
 };
 use serde::Serialize;
@@ -79,7 +79,13 @@ struct Network {
 pub struct Friends(Mutex<Option<Arc<Network>>>);
 
 pub(super) async fn connect(ep: &Endpoint, peer: EndpointId) -> Result<Wire> {
-    let addr = EndpointAddr::new(peer).with_relay_url(default_na_east_relay().url);
+    // A friend code holds a key, not a location. Probe the production relays
+    // at bootstrap (including the old fixed relay), then let iroh select the
+    // working path and upgrade to a direct connection when available.
+    let addr = default_relay_map()
+        .urls::<Vec<_>>()
+        .into_iter()
+        .fold(EndpointAddr::new(peer), EndpointAddr::with_relay_url);
     let conn = ep.connect(addr, ALPN).await.map_err(|_| UNAVAILABLE)?;
     let (mut tx, mut rx) = conn.open_bi().await.map_err(|_| UNAVAILABLE)?;
     send(&mut tx, "ready").await?;
@@ -213,7 +219,7 @@ pub async fn friends_start(
     // directory, DNS announcements, an account, or a long-lived host process.
     let ep = Endpoint::builder(presets::Minimal)
         .secret_key(identity)
-        .relay_mode(RelayMode::custom([default_na_east_relay().url]))
+        .relay_mode(RelayMode::Default)
         .alpns(vec![ALPN.to_vec()])
         .bind()
         .await
@@ -311,12 +317,20 @@ mod tests {
         let key = SecretKey::generate();
         let builder = || {
             Endpoint::builder(presets::Minimal)
-                .relay_mode(RelayMode::custom([default_na_east_relay().url]))
+                .relay_mode(RelayMode::Default)
                 .alpns(vec![ALPN.to_vec()])
         };
         let a = builder().bind().await.unwrap();
-        for _ in 0..2 {
-            let b = builder().secret_key(key.clone()).bind().await.unwrap();
+        for relay in [
+            iroh::defaults::prod::default_na_east_relay(),
+            iroh::defaults::prod::default_eu_relay(),
+        ] {
+            let b = builder()
+                .relay_mode(RelayMode::custom([relay.url]))
+                .secret_key(key.clone())
+                .bind()
+                .await
+                .unwrap();
             timeout(Duration::from_secs(30), async {
                 b.online().await;
                 let (x, y) = tokio::join!(connect(&a, key.public()), async {

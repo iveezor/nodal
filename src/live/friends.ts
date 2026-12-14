@@ -45,9 +45,18 @@ const packet = z.discriminatedUnion('kind', [
     profile: profileSchema,
     projects: z.array(summary).max(128),
   }),
-  z.object({ kind: z.literal('pull'), id, from: id, request: id, vector: z.string().max(100000) }),
+  z.object({
+    kind: z.literal('pull'),
+    id,
+    from: id,
+    request: id,
+    vector: z.string().max(100000),
+    paced: z.boolean().optional(),
+  }),
+  z.object({ kind: z.literal('next'), request: id }),
   z.object({
     kind: z.literal('snapshot'),
+    paced: z.literal(true).optional(),
     id,
     to: id,
     request: id,
@@ -81,7 +90,13 @@ const native: Transport = {
   send: (peer, link, data) => invoke('friend_send', { peer, link, data }),
   disconnect: (peer, link) => invoke('friend_disconnect', { peer, link }),
 };
-type Online = { link: string; serving?: string; queue: Promise<void>; projects?: Summary[] };
+type Online = {
+  link: string;
+  serving?: { request: string; project: string; token: string };
+  resume?: () => void;
+  queue: Promise<void>;
+  projects?: Summary[];
+};
 type Active = {
   project: Project;
   board: SharedBoard;
@@ -131,6 +146,7 @@ export class FriendBook {
   private revision = 0;
   private active?: Active;
   private timer?: number;
+  private retry?: number;
   private disposed = false;
   private starting = false;
   get paused() {
@@ -214,6 +230,8 @@ export class FriendBook {
     this.directory = next;
     this.ready = false;
     window.clearInterval(this.timer);
+    window.clearTimeout(this.retry);
+    for (const connection of this.online.values()) connection.resume?.();
     this.online.clear();
     this.refresh();
     this.notify();
@@ -245,11 +263,14 @@ export class FriendBook {
   close() {
     this.disposed = true;
     window.clearInterval(this.timer);
+    window.clearTimeout(this.retry);
+    for (const connection of this.online.values()) connection.resume?.();
     void this.transport.stop().catch(() => {});
   }
-  private dial() {
+  private dial(only?: string) {
     if (!this.ready || this.disposed || this.paused) return;
     for (const p of this.people) {
+      if (only && only !== p.peer) continue;
       if (p.state === 'incoming' || this.online.has(p.peer) || this.dialing.has(p.peer)) continue;
       // Requests always dial. With accepted contacts either side may have just restarted.
       this.dialing.add(p.peer);
@@ -400,7 +421,14 @@ export class FriendBook {
   }
   private drop(peer: string, link: string) {
     if (this.online.get(peer)?.link !== link) return;
+    this.online.get(peer)?.resume?.();
     this.online.delete(peer);
+    if (this.active?.project.peer === peer && this.contact(peer)?.state === 'friend') {
+      window.clearTimeout(this.retry);
+      this.retry = window.setTimeout(() => {
+        if (this.active?.project.peer === peer) this.dial(peer);
+      }, 800);
+    }
     this.refresh();
     this.notify();
     void this.transport.disconnect(peer, link).catch(() => {});
@@ -409,6 +437,7 @@ export class FriendBook {
     const { peer, link } = e;
     if (!peerId.safeParse(peer).success || peer === this.self) return;
     if (e.kind === 'up') {
+      this.online.get(peer)?.resume?.();
       this.online.set(peer, { link, queue: Promise.resolve() });
       this.refresh();
       this.announce(peer);
@@ -466,6 +495,11 @@ export class FriendBook {
         }
         return;
       }
+      if (msg.kind === 'next') {
+        if (person?.state === 'friend' && connection.serving?.request === msg.request)
+          connection.resume?.();
+        return;
+      }
       if (msg.kind === 'snapshot') {
         const a = this.active;
         if (
@@ -482,6 +516,7 @@ export class FriendBook {
         )
           return;
         const bytes = a.pull.incoming.append(msg.part, msg.last);
+        if (!bytes && msg.paced) void this.send(peer, { kind: 'next', request: msg.request });
         if (bytes) {
           a.pull.incoming = undefined;
           try {
@@ -529,6 +564,12 @@ export class FriendBook {
         }
       }
       connection.projects = msg.projects;
+      const serving = connection.serving;
+      if (
+        serving &&
+        !msg.projects.some((p) => p.id === serving.project && p.open === serving.token)
+      )
+        connection.resume?.();
       this.put({ peer, state: 'friend', profile: msg.profile }, projects);
       if (first) {
         this.inform(msg.profile.name + ' accepted your friend request.');
@@ -542,7 +583,9 @@ export class FriendBook {
   // If only one editor has the project open, let them fetch saved changes.
   // Never open, overwrite or even read a workspace path on a peer's request.
   private async serve(connection: Online, p: Project, msg: Extract<Packet, { kind: 'pull' }>) {
-    connection.serving = msg.request;
+    connection.resume?.();
+    const serving = { request: msg.request, project: p.id, token: msg.from };
+    connection.serving = serving;
     const board = new SharedBoard();
     try {
       const bytes = await this.load(p.id);
@@ -551,25 +594,48 @@ export class FriendBook {
       if (update.byteLength > MAX_SYNC) throw Error();
       for (let i = 0; i < update.length; i += CHUNK) {
         if (
+          this.disposed ||
+          this.paused ||
           this.online.get(p.peer) !== connection ||
-          connection.serving !== msg.request ||
+          connection.serving !== serving ||
           this.remote(p)?.open !== msg.from ||
           this.active?.project.id === p.id ||
           !this.projects.some((x) => x.id === p.id && x.peer === p.peer)
         )
           return;
+        // Stop a background snapshot from filling the native send buffer
+        // just as the other editor opens this project for a live session.
+        const last = i + CHUNK >= update.length;
+        const more =
+          msg.paced && !last
+            ? new Promise<boolean>((resolve) => {
+                const finish = (ok: boolean) => {
+                  window.clearTimeout(timer);
+                  connection.resume = undefined;
+                  resolve(ok);
+                };
+                const timer = window.setTimeout(() => finish(false), 45000);
+                connection.resume = () => finish(true);
+              })
+            : undefined;
         await this.send(p.peer, {
           kind: 'snapshot',
+          paced: more ? true : undefined,
           id: p.id,
           to: msg.from,
           request: msg.request,
           part: encode(update.subarray(i, i + CHUNK)),
-          last: i + CHUNK >= update.length,
+          last,
         });
+        if (more && !(await more)) return;
       }
     } catch {
       this.inform('Could not share saved changes for ' + p.title + '. Open it together to retry.');
     } finally {
+      if (connection.serving === serving) {
+        connection.resume?.();
+        connection.serving = undefined;
+      }
       board.destroy();
     }
   }
@@ -594,6 +660,7 @@ export class FriendBook {
         from: a.token,
         request,
         vector: encode(a.board.vector()),
+        paced: true,
       });
     }
     if (a.remote === next) return;
@@ -607,7 +674,10 @@ export class FriendBook {
       start: async (notice) => {
         this.active = { project: p, token, notice, board };
         notice({ kind: 'invite', data: '' });
+        const connection = this.online.get(p.peer);
+        if (connection?.serving?.project === p.id) connection.resume?.();
         this.announce(p.peer);
+        this.dial(p.peer);
         this.refresh();
       },
       send: async (remote, data) => {
